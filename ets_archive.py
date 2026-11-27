@@ -9,6 +9,7 @@ README.md ordinati e pronti per GitHub.
 import argparse
 import base64
 import hashlib
+import html
 import io
 import os
 import re
@@ -362,9 +363,246 @@ def generate_root_readme(root_dir: Path, projects_summary: list[dict]) -> None:
     (root_dir / "README.md").write_text("\n".join(lines), encoding="utf-8")
 
 
+def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], password: str | None) -> None:
+    cards_html = []
+    for p in sorted(projects_summary, key=lambda x: x["name"].lower()):
+        name_esc = html.escape(p["name"])
+        ver_esc = html.escape(p["latest_version"])
+        lic = required_license(p["device_count"])
+        lic_cls = "badge-demo" if p["device_count"] <= 5 else ("badge-lite" if p["device_count"] <= 20 else "badge-pro")
+        desc_plain = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(p["summary"]))
+        cover_html = (
+            f'<img src="{html.escape(p["cover_url"])}" alt="{name_esc}" class="card-img">'
+            if p.get("cover_url")
+            else '<div class="card-img placeholder">KNX / ETS</div>'
+        )
+        dl_url = html.escape(f"projects/{p['name']}/{p['latest_filename']}")
+
+        dev_rows = []
+        for d in p["devices"]:
+            dev_rows.append(
+                f"<tr><td><code>{html.escape(d['address'])}</code></td>"
+                f"<td>{html.escape(d['model'])}</td>"
+                f"<td>{html.escape(d['name'])}</td></tr>"
+            )
+        dev_table = (
+            "<table><thead><tr><th>Indirizzo</th><th>Modello</th><th>Nome</th></tr></thead>"
+            f"<tbody>{''.join(dev_rows)}</tbody></table>"
+            if dev_rows
+            else "<p>Nessun componente estratto.</p>"
+        )
+
+        old_versions_links = " &middot; ".join(
+            f'<a href="{html.escape(f"projects/{p["name"]}/{v["filename"]}")}" download>{html.escape(v["version"])}</a>'
+            for v in sorted(p["versions"], key=lambda x: version_sort_key(x["version"]), reverse=True)
+        )
+
+        cards_html.append(f"""
+        <article class="card">
+          {cover_html}
+          <div class="card-body">
+            <div class="card-top">
+              <h2>{name_esc}</h2>
+              <span class="badge {lic_cls}">{html.escape(lic)}</span>
+            </div>
+            <p class="meta">Versione: <strong>{ver_esc}</strong> &bull; Dispositivi: <strong>{p['device_count']}</strong></p>
+            <p class="desc">{desc_plain}</p>
+            <div class="actions">
+              <a class="btn-download" href="{dl_url}" download>Scarica Progetto ({ver_esc})</a>
+            </div>
+            <details>
+              <summary>Vedi lista componenti ({p['device_count']})</summary>
+              <div class="table-wrap">{dev_table}</div>
+            </details>
+            <p class="versions">Tutte le versioni: {old_versions_links}</p>
+          </div>
+        </article>
+        """)
+
+    pwd_box = (
+        f'<div class="pwd-box">Password per aprire i progetti in ETS: <code id="ets-pwd">{html.escape(password)}</code> '
+        '<button type="button" onclick="copyPwd(this)">Copia</button></div>'
+        if password
+        else ""
+    )
+
+    page = f"""<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progetti ETS (KNX) - Area Clienti</title>
+  <style>
+    :root {{
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #0f766e;
+      --primary-hover: #0d5e57;
+      --border: #e5e7eb;
+    }}
+    * {{ box-sizing: border-box; }}
+    body {{
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }}
+    header {{
+      background: linear-gradient(135deg, #0f766e, #115e59);
+      color: #fff;
+      padding: 2.2rem 1.2rem;
+      text-align: center;
+    }}
+    header h1 {{ margin: 0 0 0.4rem; font-size: 1.9rem; }}
+    header p {{ margin: 0; opacity: 0.92; max-width: 680px; margin-inline: auto; }}
+    main {{ max-width: 1120px; margin: 1.5rem auto 3rem; padding: 0 1rem; }}
+    .guide {{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem 1.4rem;
+      margin-bottom: 1.8rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }}
+    .guide h2 {{ margin: 0 0 0.6rem; font-size: 1.15rem; }}
+    .guide ol {{ margin: 0.4rem 0 0.8rem 1.2rem; padding: 0; }}
+    .guide li {{ margin-bottom: 0.25rem; }}
+    .pwd-box {{
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 0.45rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }}
+    .pwd-box code {{ font-weight: 700; font-size: 1rem; color: #065f46; }}
+    .pwd-box button {{
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }}
+    .grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.4rem;
+    }}
+    .card {{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }}
+    .card-img {{
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      background: #e5e7eb;
+    }}
+    .card-img.placeholder {{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 1.2rem;
+    }}
+    .card-body {{ padding: 1.2rem; display: flex; flex-direction: column; flex: 1; }}
+    .card-top {{ display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }}
+    .card-top h2 {{ margin: 0; font-size: 1.2rem; }}
+    .badge {{
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }}
+    .badge-demo {{ background: #dcfce7; color: #166534; }}
+    .badge-lite {{ background: #fef3c7; color: #92400e; }}
+    .badge-pro {{ background: #fee2e2; color: #991b1b; }}
+    .meta {{ margin: 0.4rem 0 0.7rem; font-size: 0.9rem; color: var(--muted); }}
+    .desc {{ margin: 0 0 1rem; font-size: 0.95rem; }}
+    .actions {{ margin-top: auto; margin-bottom: 0.9rem; }}
+    .btn-download {{
+      display: block;
+      text-align: center;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }}
+    .btn-download:hover {{ background: var(--primary-hover); }}
+    details {{
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      background: #f9fafb;
+      margin-bottom: 0.6rem;
+    }}
+    summary {{ cursor: pointer; font-weight: 600; font-size: 0.9rem; }}
+    .table-wrap {{ overflow-x: auto; margin-top: 0.6rem; }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 0.82rem; }}
+    th, td {{ text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--border); }}
+    .versions {{ margin: 0.3rem 0 0; font-size: 0.82rem; color: var(--muted); }}
+    .versions a {{ color: var(--primary); text-decoration: none; }}
+    .versions a:hover {{ text-decoration: underline; }}
+    footer {{ text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1rem; }}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Progetti ETS (KNX) &mdash; Area Clienti</h1>
+    <p>Scegli il tuo impianto, controlla i componenti e scarica il file pronto da importare in ETS con un clic.</p>
+  </header>
+  <main>
+    <section class="guide">
+      <h2>Come scaricare e aprire un progetto in ETS (4 passaggi)</h2>
+      <ol>
+        <li>Clicca sul pulsante verde <strong>Scarica Progetto</strong> qui sotto per salvare il file <code>.knxproj</code> sul tuo computer.</li>
+        <li>Apri <strong>ETS</strong> e clicca su <strong>Importa Progetto</strong> nella schermata iniziale.</li>
+        <li>Seleziona il file <code>.knxproj</code> appena scaricato.</li>
+        <li>Quando richiesto, inserisci la password del progetto e conferma.</li>
+      </ol>
+      {pwd_box}
+    </section>
+    <section class="grid">
+      {''.join(cards_html)}
+    </section>
+  </main>
+  <footer>
+    Ultimo aggiornamento: {datetime.now().strftime('%d/%m/%Y %H:%M')}
+  </footer>
+  <script>
+    function copyPwd(btn) {{
+      const pwd = document.getElementById('ets-pwd').textContent;
+      navigator.clipboard.writeText(pwd);
+      btn.textContent = 'Copiata!';
+      setTimeout(() => btn.textContent = 'Copia', 1800);
+    }}
+  </script>
+</body>
+</html>
+"""
+    (root_dir / "index.html").write_text(page, encoding="utf-8")
+
+
 def git_sync(root_dir: Path) -> None:
     try:
-        subprocess.run(["git", "add", "README.md", "projects", ".gitignore", "ets_archive.py", "aggiorna_archivio.bat"], cwd=root_dir, check=False)
+        subprocess.run(["git", "add", "README.md", "index.html", "projects", ".gitignore", "ets_archive.py", "aggiorna_archivio.bat"], cwd=root_dir, check=False)
         status = subprocess.run(["git", "status", "--porcelain"], cwd=root_dir, capture_output=True, text=True, check=True)
         if not status.stdout.strip():
             print("Nessuna modifica da caricare su GitHub.")
@@ -421,18 +659,26 @@ def main() -> None:
         latest_data = extract_project_data(proj_dir / latest["filename"], images_dir, password=args.password)
         summary = generate_project_readme(proj_dir, proj_key, versions, latest_data, latest["filename"])
 
+        cover_rel = find_existing_image(images_dir) or latest_data.get("cover_image")
+        cover_url = f"projects/{proj_key}/{cover_rel}" if cover_rel else None
+
         unique_models = list(dict.fromkeys(d["model"] for d in latest_data["devices"] if d["model"] and d["model"] != "-"))
         projects_summary.append({
             "name": proj_key,
             "latest_version": latest["version"],
+            "latest_filename": latest["filename"],
             "device_count": len(latest_data["devices"]),
             "summary": summary,
             "models": unique_models,
+            "devices": latest_data["devices"],
+            "versions": versions,
+            "cover_url": cover_url,
         })
         print(f"[OK] {proj_key} ({latest['version']}): {len(latest_data['devices'])} componenti estratti.")
 
     generate_root_readme(root_dir, projects_summary)
-    print(f"[OK] Generato {root_dir / 'README.md'}")
+    generate_github_pages_html(root_dir, projects_summary, args.password)
+    print(f"[OK] Generato {root_dir / 'README.md'} e {root_dir / 'index.html'}")
 
     if args.push:
         git_sync(root_dir)

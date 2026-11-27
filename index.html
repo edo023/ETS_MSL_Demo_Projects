@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progetti ETS (KNX) - Area Clienti</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #0f766e;
+      --primary-hover: #0d5e57;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f766e, #115e59);
+      color: #fff;
+      padding: 2.2rem 1.2rem;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 0.4rem; font-size: 1.9rem; }
+    header p { margin: 0; opacity: 0.92; max-width: 680px; margin-inline: auto; }
+    main { max-width: 1120px; margin: 1.5rem auto 3rem; padding: 0 1rem; }
+    .guide {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem 1.4rem;
+      margin-bottom: 1.8rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .guide h2 { margin: 0 0 0.6rem; font-size: 1.15rem; }
+    .guide ol { margin: 0.4rem 0 0.8rem 1.2rem; padding: 0; }
+    .guide li { margin-bottom: 0.25rem; }
+    .pwd-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 0.45rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .pwd-box code { font-weight: 700; font-size: 1rem; color: #065f46; }
+    .pwd-box button {
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.4rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .card-img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      background: #e5e7eb;
+    }
+    .card-img.placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+    .card-body { padding: 1.2rem; display: flex; flex-direction: column; flex: 1; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .card-top h2 { margin: 0; font-size: 1.2rem; }
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-demo { background: #dcfce7; color: #166534; }
+    .badge-lite { background: #fef3c7; color: #92400e; }
+    .badge-pro { background: #fee2e2; color: #991b1b; }
+    .meta { margin: 0.4rem 0 0.7rem; font-size: 0.9rem; color: var(--muted); }
+    .desc { margin: 0 0 1rem; font-size: 0.95rem; }
+    .actions { margin-top: auto; margin-bottom: 0.9rem; }
+    .btn-download {
+      display: block;
+      text-align: center;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }
+    .btn-download:hover { background: var(--primary-hover); }
+    details {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      background: #f9fafb;
+      margin-bottom: 0.6rem;
+    }
+    summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+    .table-wrap { overflow-x: auto; margin-top: 0.6rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--border); }
+    .versions { margin: 0.3rem 0 0; font-size: 0.82rem; color: var(--muted); }
+    .versions a { color: var(--primary); text-decoration: none; }
+    .versions a:hover { text-decoration: underline; }
+    footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Progetti ETS (KNX) &mdash; Area Clienti</h1>
+    <p>Scegli il tuo impianto, controlla i componenti e scarica il file pronto da importare in ETS con un clic.</p>
+  </header>
+  <main>
+    <section class="guide">
+      <h2>Come scaricare e aprire un progetto in ETS (4 passaggi)</h2>
+      <ol>
+        <li>Clicca sul pulsante verde <strong>Scarica Progetto</strong> qui sotto per salvare il file <code>.knxproj</code> sul tuo computer.</li>
+        <li>Apri <strong>ETS</strong> e clicca su <strong>Importa Progetto</strong> nella schermata iniziale.</li>
+        <li>Seleziona il file <code>.knxproj</code> appena scaricato.</li>
+        <li>Quando richiesto, inserisci la password del progetto e conferma.</li>
+      </ol>
+      <div class="pwd-box">Password per aprire i progetti in ETS: <code id="ets-pwd">0000</code> <button type="button" onclick="copyPwd(this)">Copia</button></div>
+    </section>
+    <section class="grid">
+      
+        <article class="card">
+          <img src="projects/ED-DOM-HOME/images/cover.jpg" alt="ED-DOM-HOME" class="card-img">
+          <div class="card-body">
+            <div class="card-top">
+              <h2>ED-DOM-HOME</h2>
+              <span class="badge badge-demo">Demo / Lite</span>
+            </div>
+            <p class="meta">Versione: <strong>V2.2</strong> &bull; Dispositivi: <strong>5</strong></p>
+            <p class="desc"><strong>Kit Domotica Home / Residenziale base</strong>: gestione luci dimmerabili (Dimmer Master 2 canali), pulsantiere System M / Dynamic Labeling, pannello Touch 4&#x27;&#x27; e interfaccia USB. Ideale per iniziare o per dimostrazioni residenziali.</p>
+            <div class="actions">
+              <a class="btn-download" href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.2.knxproj" download>Scarica Progetto (V2.2)</a>
+            </div>
+            <details>
+              <summary>Vedi lista componenti (5)</summary>
+              <div class="table-wrap"><table><thead><tr><th>Indirizzo</th><th>Modello</th><th>Nome</th></tr></thead><tbody><tr><td><code>1.1.1</code></td><td>SpaceLogic KNX USB Interface DIN Rail</td><td>USB -</td></tr><tr><td><code>1.1.2</code></td><td>SpaceLogic KNX, Secure, Dimmer Master 2 channel</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.4</code></td><td>Push-button Pro T, System M</td><td>PP -</td></tr><tr><td><code>1.1.5</code></td><td>KNX Push Button Dynamic Labeling, universal</td><td>PD -</td></tr><tr><td><code>1.1.6</code></td><td>SpaceLogic KNX Secure 4&#x27;&#x27; Touch Unit</td><td>Dispositivo senza nome</td></tr></tbody></table></div>
+            </details>
+            <p class="versions">Tutte le versioni: <a href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.2.knxproj" download>V2.2</a> &middot; <a href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.1.knxproj" download>V2.1</a> &middot; <a href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.knxproj" download>V2</a> &middot; <a href="projects/ED-DOM-HOME/ED-DOM-HOME-V1.knxproj" download>V1</a></p>
+          </div>
+        </article>
+        
+        <article class="card">
+          <img src="projects/ED-DOM-KNXDALI/images/cover.jpg" alt="ED-DOM-KNXDALI" class="card-img">
+          <div class="card-body">
+            <div class="card-top">
+              <h2>ED-DOM-KNXDALI</h2>
+              <span class="badge badge-demo">Demo / Lite</span>
+            </div>
+            <p class="meta">Versione: <strong>V2</strong> &bull; Dispositivi: <strong>3</strong></p>
+            <p class="desc"><strong>Modulo Illuminazione KNX-DALI</strong>: specifico per controllo illuminazione DALI con DALI Gateway Pro, pulsantiera Multitouch Pro e sensore di presenza/luminosità ARGUS + IR.</p>
+            <div class="actions">
+              <a class="btn-download" href="projects/ED-DOM-KNXDALI/ED-DOM-KNXDALI-V2.knxproj" download>Scarica Progetto (V2)</a>
+            </div>
+            <details>
+              <summary>Vedi lista componenti (3)</summary>
+              <div class="table-wrap"><table><thead><tr><th>Indirizzo</th><th>Modello</th><th>Nome</th></tr></thead><tbody><tr><td><code>1.1.30</code></td><td>SpaceLogic KNX DALI Gateway Pro</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.31</code></td><td>Multitouch Pro System M</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.32</code></td><td>KNX ARGUS Presence with light control + IR</td><td>Dispositivo senza nome</td></tr></tbody></table></div>
+            </details>
+            <p class="versions">Tutte le versioni: <a href="projects/ED-DOM-KNXDALI/ED-DOM-KNXDALI-V2.knxproj" download>V2</a> &middot; <a href="projects/ED-DOM-KNXDALI/ED-DOM-KNXDALI-V1.knxproj" download>V1</a></p>
+          </div>
+        </article>
+        
+        <article class="card">
+          <img src="projects/ED-DOM-STUDENT/images/cover.jpg" alt="ED-DOM-STUDENT" class="card-img">
+          <div class="card-body">
+            <div class="card-top">
+              <h2>ED-DOM-STUDENT</h2>
+              <span class="badge badge-lite">ETS Lite</span>
+            </div>
+            <p class="meta">Versione: <strong>V1.1</strong> &bull; Dispositivi: <strong>14</strong></p>
+            <p class="desc"><strong>Banco Didattico Completo (Student / Multi-linea)</strong>: impianto completo su 2 linee (1.1 e 1.2) con Switch, DALI, Touch 4&#x27;&#x27;, Presenza, Termoregolazione (Valvole + Fan Coil), Stazione Meteo e Sensore Qualità Aria. Richiede <strong>ETS Lite</strong> (14 dispositivi).</p>
+            <div class="actions">
+              <a class="btn-download" href="projects/ED-DOM-STUDENT/ED-DOM-STUDENT-V1.1.knxproj" download>Scarica Progetto (V1.1)</a>
+            </div>
+            <details>
+              <summary>Vedi lista componenti (14)</summary>
+              <div class="table-wrap"><table><thead><tr><th>Indirizzo</th><th>Modello</th><th>Nome</th></tr></thead><tbody><tr><td><code>1.1.1</code></td><td>SpaceLogic KNX USB Interface DIN Rail</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.2</code></td><td>SpaceLogic KNX Switch Master</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.3</code></td><td>SpaceLogic KNX DALI Gateway Pro</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.4</code></td><td>Push-button Pro T, System M</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.5</code></td><td>KNX Push Button Dynamic Labeling, universal</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.6</code></td><td>SpaceLogic KNX Secure 4&#x27;&#x27; Touch Unit</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.7</code></td><td>KNX ARGUS Presence with light control + IR</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.1.?</code></td><td>SpaceLogic KNX Power Supply 320 mA</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.2.0</code></td><td>SpaceLogic KNX Coupler DIN Rail</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.2.2</code></td><td>SpaceLogic KNX Valve Drive Controller</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.2.3</code></td><td>KNX Fan coil actuator REG-K</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.2.4</code></td><td>KNX weather station basic V2</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.2.5</code></td><td>Air Quality Multisensor</td><td>Dispositivo senza nome</td></tr><tr><td><code>1.2.?</code></td><td>SpaceLogic KNX Power Supply 320 mA</td><td>Dispositivo senza nome</td></tr></tbody></table></div>
+            </details>
+            <p class="versions">Tutte le versioni: <a href="projects/ED-DOM-STUDENT/ED-DOM-STUDENT-V1.1.knxproj" download>V1.1</a> &middot; <a href="projects/ED-DOM-STUDENT/ED-DOM-STUDENT-V1.knxproj" download>V1</a></p>
+          </div>
+        </article>
+        
+        <article class="card">
+          <img src="projects/ED-DOM-TAP/images/cover.jpg" alt="ED-DOM-TAP" class="card-img">
+          <div class="card-body">
+            <div class="card-top">
+              <h2>ED-DOM-TAP</h2>
+              <span class="badge badge-demo">Demo / Lite</span>
+            </div>
+            <p class="meta">Versione: <strong>V1</strong> &bull; Dispositivi: <strong>1</strong></p>
+            <p class="desc"><strong>Modulo Singolo Tapparelle / Avvolgibili</strong>: progetto minimale con 1 solo attuatore da incasso Blind/Switch 2 canali con 3 ingressi.</p>
+            <div class="actions">
+              <a class="btn-download" href="projects/ED-DOM-TAP/ED-DOM-TAP.knxproj" download>Scarica Progetto (V1)</a>
+            </div>
+            <details>
+              <summary>Vedi lista componenti (1)</summary>
+              <div class="table-wrap"><table><thead><tr><th>Indirizzo</th><th>Modello</th><th>Nome</th></tr></thead><tbody><tr><td><code>1.1.10</code></td><td>SpaceLogic KNX FM Blind/Switch Act. 2g with 3 inputs</td><td>Dispositivo senza nome</td></tr></tbody></table></div>
+            </details>
+            <p class="versions">Tutte le versioni: <a href="projects/ED-DOM-TAP/ED-DOM-TAP.knxproj" download>V1</a></p>
+          </div>
+        </article>
+        
+    </section>
+  </main>
+  <footer>
+    Ultimo aggiornamento: 27/11/2026 17:00
+  </footer>
+  <script>
+    function copyPwd(btn) {
+      const pwd = document.getElementById('ets-pwd').textContent;
+      navigator.clipboard.writeText(pwd);
+      btn.textContent = 'Copiata!';
+      setTimeout(() => btn.textContent = 'Copia', 1800);
+    }
+  </script>
+</body>
+</html>
