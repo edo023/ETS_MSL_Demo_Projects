@@ -6,13 +6,13 @@
   <title>Progetti ETS (KNX) - Area Clienti</title>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
+      --text: #0f172a;
+      --muted: #64748b;
       --primary: #0f766e;
       --primary-hover: #0d5e57;
-      --border: #e5e7eb;
+      --border: #e2e8f0;
     }
     * { box-sizing: border-box; }
     body {
@@ -25,32 +25,51 @@
     header {
       background: linear-gradient(135deg, #0f766e, #115e59);
       color: #fff;
-      padding: 2.2rem 1.2rem;
+      padding: 2rem 1.2rem;
       text-align: center;
     }
-    header h1 { margin: 0 0 0.4rem; font-size: 1.9rem; }
-    header p { margin: 0; opacity: 0.92; max-width: 680px; margin-inline: auto; }
-    main { max-width: 1120px; margin: 1.5rem auto 3rem; padding: 0 1rem; }
+    header h1 { margin: 0 0 0.35rem; font-size: 1.85rem; }
+    header p { margin: 0; opacity: 0.92; max-width: 680px; margin-inline: auto; font-size: 1rem; }
+    main { max-width: 1080px; margin: 1.5rem auto 3rem; padding: 0 1rem; }
     .guide {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 1.2rem 1.4rem;
       margin-bottom: 1.8rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-    .guide h2 { margin: 0 0 0.6rem; font-size: 1.15rem; }
-    .guide ol { margin: 0.4rem 0 0.8rem 1.2rem; padding: 0; }
-    .guide li { margin-bottom: 0.25rem; }
+    .guide-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 0.9rem;
+    }
+    .guide-head h2 { margin: 0; font-size: 1.1rem; }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+    }
+    .step {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.88rem;
+    }
+    .step strong { display: block; color: var(--primary); margin-bottom: 0.15rem; }
     .pwd-box {
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.55rem;
       background: #ecfdf5;
       border: 1px solid #a7f3d0;
-      padding: 0.45rem 0.8rem;
+      padding: 0.35rem 0.75rem;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
     }
     .pwd-box code { font-weight: 700; font-size: 1rem; color: #065f46; }
     .pwd-box button {
@@ -60,27 +79,31 @@
       padding: 0.25rem 0.6rem;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 1.4rem;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 1.5rem;
+    }
+    @media (max-width: 540px) {
+      .grid { grid-template-columns: 1fr; }
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      box-shadow: 0 2px 8px rgba(15,23,42,0.05);
     }
     .card-img {
       width: 100%;
-      height: 190px;
+      height: 200px;
       object-fit: cover;
-      background: #e5e7eb;
+      background: #e2e8f0;
+      display: block;
     }
     .card-img.placeholder {
       display: flex;
@@ -90,220 +113,245 @@
       font-weight: 700;
       font-size: 1.2rem;
     }
-    .card-body { padding: 1.2rem; display: flex; flex-direction: column; flex: 1; }
-    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-    .card-top h2 { margin: 0; font-size: 1.2rem; }
+    .card-body { padding: 1.25rem 1.35rem; display: flex; flex-direction: column; flex: 1; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+    .card-top h2 { margin: 0; font-size: 1.25rem; }
     .badge {
       font-size: 0.78rem;
       font-weight: 600;
-      padding: 0.25rem 0.6rem;
+      padding: 0.25rem 0.65rem;
       border-radius: 999px;
       white-space: nowrap;
     }
     .badge-demo { background: #dcfce7; color: #166534; }
     .badge-lite { background: #fef3c7; color: #92400e; }
     .badge-pro { background: #fee2e2; color: #991b1b; }
-    .meta { margin: 0.4rem 0 0.7rem; font-size: 0.9rem; color: var(--muted); }
-    .desc { margin: 0 0 1rem; font-size: 0.95rem; }
-    .actions { margin-top: auto; margin-bottom: 0.9rem; }
+    .desc { margin: 0.55rem 0 1rem; font-size: 0.93rem; color: #334155; }
+    .ver-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.8rem;
+      padding-bottom: 0.7rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .ver-label { font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+    .v-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .v-tab {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .v-tab:hover { border-color: var(--primary); color: var(--primary); }
+    .v-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .v-panel { display: none; flex-direction: column; flex: 1; }
+    .v-panel.active { display: flex; }
+    .v-meta { font-size: 0.86rem; color: var(--muted); margin-bottom: 0.6rem; }
+    .dev-list {
+      list-style: none;
+      margin: 0 0 1rem;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .dev-list li {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.45rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    .dev-list li:last-child { border-bottom: none; }
+    .code-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 0.15rem 0.45rem;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .dev-name { flex: 1; min-width: 0; }
+    .dev-addr { font-family: monospace; font-size: 0.78rem; color: var(--muted); }
     .btn-download {
+      margin-top: auto;
       display: block;
       text-align: center;
       background: var(--primary);
       color: #fff;
       text-decoration: none;
       font-weight: 600;
-      padding: 0.7rem 1rem;
-      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
       transition: background 0.15s;
     }
     .btn-download:hover { background: var(--primary-hover); }
-    details {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.5rem 0.75rem;
-      background: #f9fafb;
-      margin-bottom: 0.55rem;
-    }
-    summary {
-      cursor: pointer;
-      font-size: 0.9rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .btn-mini {
-      background: var(--primary);
-      color: #fff;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.8rem;
-      padding: 0.3rem 0.65rem;
-      border-radius: 6px;
-      white-space: nowrap;
-    }
-    .btn-mini:hover { background: var(--primary-hover); }
-    .hint {
-      margin: 0 0 0.6rem;
-      font-size: 0.86rem;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      color: #92400e;
-      padding: 0.45rem 0.65rem;
-      border-radius: 8px;
-    }
-    .versions-list { margin-top: auto; }
-    .table-wrap { overflow-x: auto; margin-top: 0.6rem; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--border); }
-    .versions { margin: 0.3rem 0 0; font-size: 0.82rem; color: var(--muted); }
-    .versions a { color: var(--primary); text-decoration: none; }
-    .versions a:hover { text-decoration: underline; }
     footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1rem; }
   </style>
 </head>
 <body>
   <header>
     <h1>Progetti ETS (KNX) &mdash; Area Clienti</h1>
-    <p>Scegli il tuo impianto, controlla i componenti e scarica il file pronto da importare in ETS con un clic.</p>
+    <p>Seleziona il tuo impianto, scegli la versione in base ai codici dei dispositivi che hai nel quadro e scarica il file.</p>
   </header>
   <main>
     <section class="guide">
-      <h2>Come scaricare e aprire un progetto in ETS (4 passaggi)</h2>
-      <ol>
-        <li>Clicca sul pulsante verde <strong>Scarica Progetto</strong> qui sotto per salvare il file <code>.knxproj</code> sul tuo computer.</li>
-        <li>Apri <strong>ETS</strong> e clicca su <strong>Importa Progetto</strong> nella schermata iniziale.</li>
-        <li>Seleziona il file <code>.knxproj</code> appena scaricato.</li>
-        <li>Quando richiesto, inserisci la password del progetto e conferma.</li>
-      </ol>
-      <div class="pwd-box">Password per aprire i progetti in ETS: <code id="ets-pwd">0000</code> <button type="button" onclick="copyPwd(this)">Copia</button></div>
+      <div class="guide-head">
+        <h2>Come importare un progetto in ETS</h2>
+        <div class="pwd-box">Password progetto ETS: <code id="ets-pwd">0000</code> <button type="button" onclick="copyPwd(this)">Copia</button></div>
+      </div>
+      <div class="steps">
+        <div class="step"><strong>1. Controlla i codici</strong>Confronta i codici <code>MTN...</code> con quelli dei tuoi dispositivi e scegli la versione.</div>
+        <div class="step"><strong>2. Scarica il file</strong>Clicca sul pulsante verde <em>Scarica</em> per salvare il file <code>.knxproj</code>.</div>
+        <div class="step"><strong>3. Importa in ETS</strong>Apri ETS e clicca su <em>Importa Progetto</em> dalla schermata iniziale.</div>
+        <div class="step"><strong>4. Inserisci password</strong>Quando richiesta, digita la password <code>0000</code> e conferma.</div>
+      </div>
     </section>
     <section class="grid">
       
-        <article class="card">
-          <img src="projects/ED-DOM-HOME/images/cover.jpg" alt="ED-DOM-HOME" class="card-img">
+        <article class="card" id="proj-0">
+          <div class="card-media">
+            <img src="projects/ED-DOM-HOME/images/cover.jpg" alt="ED-DOM-HOME" class="card-img">
+          </div>
           <div class="card-body">
             <div class="card-top">
               <h2>ED-DOM-HOME</h2>
               <span class="badge badge-demo">Demo / Lite</span>
             </div>
-            <p class="meta">Versioni disponibili: <strong>4</strong> &bull; Ultima: <strong>V2.2</strong></p>
             <p class="desc"><strong>Kit Domotica Home / Residenziale base</strong>: gestione luci dimmerabili (Dimmer Master 2 canali), pulsantiere System M / Dynamic Labeling, pannello Touch 4&#x27;&#x27; e interfaccia USB. Ideale per iniziare o per dimostrazioni residenziali.</p>
-            <p class="hint">&#9888;&#65039; <strong>Scegli la versione in base ai codici dei dispositivi</strong> che hai nel quadro:</p>
-            <div class="versions-list">
-              
-            <details open>
-              <summary>
-                <span><strong>V2.2</strong> &bull; 5 disp. (Demo / Lite)</span>
-                <a class="btn-mini" href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.2.knxproj" download onclick="event.stopPropagation()">Scarica V2.2</a>
-              </summary>
-              <div class="table-wrap"><table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead><tbody><tr><td><code>1.1.1</code></td><td><code>MTN6502-0101</code></td><td>SpaceLogic KNX USB Interface DIN Rail</td></tr><tr><td><code>1.1.2</code></td><td><code>MTN6710-0102S</code></td><td>SpaceLogic KNX, Secure, Dimmer Master 2 channel</td></tr><tr><td><code>1.1.4</code></td><td><code>MTN6185-0xxx</code></td><td>Push-button Pro T, System M</td></tr><tr><td><code>1.1.5</code></td><td><code>MTN6194-6010</code></td><td>KNX Push Button Dynamic Labeling, universal</td></tr><tr><td><code>1.1.6</code></td><td><code>MTN6215-0410S</code></td><td>SpaceLogic KNX Secure 4&#x27;&#x27; Touch Unit</td></tr></tbody></table></div>
-            </details>
-            <details>
-              <summary>
-                <span><strong>V2.1</strong> &bull; 5 disp. (Demo / Lite)</span>
-                <a class="btn-mini" href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.1.knxproj" download onclick="event.stopPropagation()">Scarica V2.1</a>
-              </summary>
-              <div class="table-wrap"><table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead><tbody><tr><td><code>1.1.1</code></td><td><code>MTN6502-0101</code></td><td>SpaceLogic KNX USB Interface DIN Rail</td></tr><tr><td><code>1.1.2</code></td><td><code>MTN6710-0102S</code></td><td>SpaceLogic KNX, Secure, Dimmer Master 2 channel</td></tr><tr><td><code>1.1.4</code></td><td><code>MTN6185-0xxx</code></td><td>Push-button Pro T, System M</td></tr><tr><td><code>1.1.5</code></td><td><code>MTN6194-6010</code></td><td>KNX Push Button Dynamic Labeling, universal</td></tr><tr><td><code>1.1.6</code></td><td><code>MTN6215-0310</code></td><td>Multitouch Pro System M</td></tr></tbody></table></div>
-            </details>
-            <details>
-              <summary>
-                <span><strong>V2</strong> &bull; 5 disp. (Demo / Lite)</span>
-                <a class="btn-mini" href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.knxproj" download onclick="event.stopPropagation()">Scarica V2</a>
-              </summary>
-              <div class="table-wrap"><table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead><tbody><tr><td><code>1.1.1</code></td><td><code>MTN6502-0101</code></td><td>SpaceLogic KNX USB Interface DIN Rail</td></tr><tr><td><code>1.1.2</code></td><td><code>MTN6710-0102</code></td><td>SpaceLogic KNX Universal Dimming Master</td></tr><tr><td><code>1.1.4</code></td><td><code>MTN6185-0xxx</code></td><td>Push-button Pro T, System M</td></tr><tr><td><code>1.1.5</code></td><td><code>MTN6194-6010</code></td><td>KNX Push Button Dynamic Labeling, universal</td></tr><tr><td><code>1.1.6</code></td><td><code>MTN6215-0310</code></td><td>Multitouch Pro System M</td></tr></tbody></table></div>
-            </details>
-            <details>
-              <summary>
-                <span><strong>V1</strong> &bull; 4 disp. (Demo / Lite)</span>
-                <a class="btn-mini" href="projects/ED-DOM-HOME/ED-DOM-HOME-V1.knxproj" download onclick="event.stopPropagation()">Scarica V1</a>
-              </summary>
-              <div class="table-wrap"><table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead><tbody><tr><td><code>1.1.2</code></td><td><code>MTN6710-0102</code></td><td>SpaceLogic KNX Universal Dimming Master</td></tr><tr><td><code>1.1.4</code></td><td><code>MTN6185-0xxx</code></td><td>Push-button Pro T, System M</td></tr><tr><td><code>1.1.5</code></td><td><code>MTN6185-0xxx</code></td><td>Push-button Pro T, System M</td></tr><tr><td><code>1.1.6</code></td><td><code>MTN6215-0310</code></td><td>Multitouch Pro System M</td></tr></tbody></table></div>
-            </details>
+            <div class="ver-bar">
+              <span class="ver-label">Versione:</span>
+              <div class="v-tabs"><button type="button" class="v-tab active" onclick="selectVer(0, 0)">V2.2</button><button type="button" class="v-tab" onclick="selectVer(0, 1)">V2.1</button><button type="button" class="v-tab" onclick="selectVer(0, 2)">V2</button><button type="button" class="v-tab" onclick="selectVer(0, 3)">V1</button></div>
+            </div>
+            
+            <div class="v-panel active" data-proj="0" data-ver="0">
+              <div class="v-meta">
+                <span><strong>5</strong> dispositivi &bull; Licenza: <strong>Demo / Lite</strong></span>
+              </div>
+              <ul class="dev-list"><li><span class="code-pill">MTN6502-0101</span><span class="dev-name">SpaceLogic KNX USB Interface DIN Rail</span><span class="dev-addr">1.1.1</span></li><li><span class="code-pill">MTN6710-0102S</span><span class="dev-name">SpaceLogic KNX, Secure, Dimmer Master 2 channel</span><span class="dev-addr">1.1.2</span></li><li><span class="code-pill">MTN6185-0xxx</span><span class="dev-name">Push-button Pro T, System M</span><span class="dev-addr">1.1.4</span></li><li><span class="code-pill">MTN6194-6010</span><span class="dev-name">KNX Push Button Dynamic Labeling, universal</span><span class="dev-addr">1.1.5</span></li><li><span class="code-pill">MTN6215-0410S</span><span class="dev-name">SpaceLogic KNX Secure 4&#x27;&#x27; Touch Unit</span><span class="dev-addr">1.1.6</span></li></ul>
+              <a class="btn-download" href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.2.knxproj" download>Scarica ED-DOM-HOME (V2.2)</a>
+            </div>
+            <div class="v-panel" data-proj="0" data-ver="1">
+              <div class="v-meta">
+                <span><strong>5</strong> dispositivi &bull; Licenza: <strong>Demo / Lite</strong></span>
+              </div>
+              <ul class="dev-list"><li><span class="code-pill">MTN6502-0101</span><span class="dev-name">SpaceLogic KNX USB Interface DIN Rail</span><span class="dev-addr">1.1.1</span></li><li><span class="code-pill">MTN6710-0102S</span><span class="dev-name">SpaceLogic KNX, Secure, Dimmer Master 2 channel</span><span class="dev-addr">1.1.2</span></li><li><span class="code-pill">MTN6185-0xxx</span><span class="dev-name">Push-button Pro T, System M</span><span class="dev-addr">1.1.4</span></li><li><span class="code-pill">MTN6194-6010</span><span class="dev-name">KNX Push Button Dynamic Labeling, universal</span><span class="dev-addr">1.1.5</span></li><li><span class="code-pill">MTN6215-0310</span><span class="dev-name">Multitouch Pro System M</span><span class="dev-addr">1.1.6</span></li></ul>
+              <a class="btn-download" href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.1.knxproj" download>Scarica ED-DOM-HOME (V2.1)</a>
+            </div>
+            <div class="v-panel" data-proj="0" data-ver="2">
+              <div class="v-meta">
+                <span><strong>5</strong> dispositivi &bull; Licenza: <strong>Demo / Lite</strong></span>
+              </div>
+              <ul class="dev-list"><li><span class="code-pill">MTN6502-0101</span><span class="dev-name">SpaceLogic KNX USB Interface DIN Rail</span><span class="dev-addr">1.1.1</span></li><li><span class="code-pill">MTN6710-0102</span><span class="dev-name">SpaceLogic KNX Universal Dimming Master</span><span class="dev-addr">1.1.2</span></li><li><span class="code-pill">MTN6185-0xxx</span><span class="dev-name">Push-button Pro T, System M</span><span class="dev-addr">1.1.4</span></li><li><span class="code-pill">MTN6194-6010</span><span class="dev-name">KNX Push Button Dynamic Labeling, universal</span><span class="dev-addr">1.1.5</span></li><li><span class="code-pill">MTN6215-0310</span><span class="dev-name">Multitouch Pro System M</span><span class="dev-addr">1.1.6</span></li></ul>
+              <a class="btn-download" href="projects/ED-DOM-HOME/ED-DOM-HOME-V2.knxproj" download>Scarica ED-DOM-HOME (V2)</a>
+            </div>
+            <div class="v-panel" data-proj="0" data-ver="3">
+              <div class="v-meta">
+                <span><strong>4</strong> dispositivi &bull; Licenza: <strong>Demo / Lite</strong></span>
+              </div>
+              <ul class="dev-list"><li><span class="code-pill">MTN6710-0102</span><span class="dev-name">SpaceLogic KNX Universal Dimming Master</span><span class="dev-addr">1.1.2</span></li><li><span class="code-pill">MTN6185-0xxx</span><span class="dev-name">Push-button Pro T, System M</span><span class="dev-addr">1.1.4</span></li><li><span class="code-pill">MTN6185-0xxx</span><span class="dev-name">Push-button Pro T, System M</span><span class="dev-addr">1.1.5</span></li><li><span class="code-pill">MTN6215-0310</span><span class="dev-name">Multitouch Pro System M</span><span class="dev-addr">1.1.6</span></li></ul>
+              <a class="btn-download" href="projects/ED-DOM-HOME/ED-DOM-HOME-V1.knxproj" download>Scarica ED-DOM-HOME (V1)</a>
             </div>
           </div>
         </article>
         
-        <article class="card">
-          <img src="projects/ED-DOM-KNXDALI/images/cover.jpg" alt="ED-DOM-KNXDALI" class="card-img">
+        <article class="card" id="proj-1">
+          <div class="card-media">
+            <img src="projects/ED-DOM-KNXDALI/images/cover.jpg" alt="ED-DOM-KNXDALI" class="card-img">
+          </div>
           <div class="card-body">
             <div class="card-top">
               <h2>ED-DOM-KNXDALI</h2>
               <span class="badge badge-demo">Demo / Lite</span>
             </div>
-            <p class="meta">Versioni disponibili: <strong>2</strong> &bull; Ultima: <strong>V2</strong></p>
             <p class="desc"><strong>Modulo Illuminazione KNX-DALI</strong>: specifico per controllo illuminazione DALI con DALI Gateway Pro, pulsantiera Multitouch Pro e sensore di presenza/luminosità ARGUS + IR.</p>
-            <p class="hint">&#9888;&#65039; <strong>Scegli la versione in base ai codici dei dispositivi</strong> che hai nel quadro:</p>
-            <div class="versions-list">
-              
-            <details open>
-              <summary>
-                <span><strong>V2</strong> &bull; 3 disp. (Demo / Lite)</span>
-                <a class="btn-mini" href="projects/ED-DOM-KNXDALI/ED-DOM-KNXDALI-V2.knxproj" download onclick="event.stopPropagation()">Scarica V2</a>
-              </summary>
-              <div class="table-wrap"><table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead><tbody><tr><td><code>1.1.30</code></td><td><code>MTN6725-0101</code></td><td>SpaceLogic KNX DALI Gateway Pro</td></tr><tr><td><code>1.1.31</code></td><td><code>MTN6215-0310</code></td><td>Multitouch Pro System M</td></tr><tr><td><code>1.1.32</code></td><td><code>MTN6309xx</code></td><td>KNX ARGUS Presence with light control + IR</td></tr></tbody></table></div>
-            </details>
-            <details>
-              <summary>
-                <span><strong>V1</strong> &bull; 4 disp. (Demo / Lite)</span>
-                <a class="btn-mini" href="projects/ED-DOM-KNXDALI/ED-DOM-KNXDALI-V1.knxproj" download onclick="event.stopPropagation()">Scarica V1</a>
-              </summary>
-              <div class="table-wrap"><table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead><tbody><tr><td><code>1.1.30</code></td><td><code>MTN6725-0101</code></td><td>SpaceLogic KNX DALI Gateway Pro</td></tr><tr><td><code>1.1.31</code></td><td><code>MTN6215-0310</code></td><td>Multitouch Pro System M</td></tr><tr><td><code>1.1.32</code></td><td><code>MTN63xx-0019</code></td><td>KNX presence detector High bay/Corridor</td></tr><tr><td><code>1.1.34</code></td><td><code>MTN6725-0101</code></td><td>SpaceLogic KNX DALI Gateway Pro</td></tr></tbody></table></div>
-            </details>
+            <div class="ver-bar">
+              <span class="ver-label">Versione:</span>
+              <div class="v-tabs"><button type="button" class="v-tab active" onclick="selectVer(1, 0)">V2</button><button type="button" class="v-tab" onclick="selectVer(1, 1)">V1</button></div>
+            </div>
+            
+            <div class="v-panel active" data-proj="1" data-ver="0">
+              <div class="v-meta">
+                <span><strong>3</strong> dispositivi &bull; Licenza: <strong>Demo / Lite</strong></span>
+              </div>
+              <ul class="dev-list"><li><span class="code-pill">MTN6725-0101</span><span class="dev-name">SpaceLogic KNX DALI Gateway Pro</span><span class="dev-addr">1.1.30</span></li><li><span class="code-pill">MTN6215-0310</span><span class="dev-name">Multitouch Pro System M</span><span class="dev-addr">1.1.31</span></li><li><span class="code-pill">MTN6309xx</span><span class="dev-name">KNX ARGUS Presence with light control + IR</span><span class="dev-addr">1.1.32</span></li></ul>
+              <a class="btn-download" href="projects/ED-DOM-KNXDALI/ED-DOM-KNXDALI-V2.knxproj" download>Scarica ED-DOM-KNXDALI (V2)</a>
+            </div>
+            <div class="v-panel" data-proj="1" data-ver="1">
+              <div class="v-meta">
+                <span><strong>4</strong> dispositivi &bull; Licenza: <strong>Demo / Lite</strong></span>
+              </div>
+              <ul class="dev-list"><li><span class="code-pill">MTN6725-0101</span><span class="dev-name">SpaceLogic KNX DALI Gateway Pro</span><span class="dev-addr">1.1.30</span></li><li><span class="code-pill">MTN6215-0310</span><span class="dev-name">Multitouch Pro System M</span><span class="dev-addr">1.1.31</span></li><li><span class="code-pill">MTN63xx-0019</span><span class="dev-name">KNX presence detector High bay/Corridor</span><span class="dev-addr">1.1.32</span></li><li><span class="code-pill">MTN6725-0101</span><span class="dev-name">SpaceLogic KNX DALI Gateway Pro</span><span class="dev-addr">1.1.34</span></li></ul>
+              <a class="btn-download" href="projects/ED-DOM-KNXDALI/ED-DOM-KNXDALI-V1.knxproj" download>Scarica ED-DOM-KNXDALI (V1)</a>
             </div>
           </div>
         </article>
         
-        <article class="card">
-          <img src="projects/ED-DOM-STUDENT/images/cover.jpg" alt="ED-DOM-STUDENT" class="card-img">
+        <article class="card" id="proj-2">
+          <div class="card-media">
+            <img src="projects/ED-DOM-STUDENT/images/cover.jpg" alt="ED-DOM-STUDENT" class="card-img">
+          </div>
           <div class="card-body">
             <div class="card-top">
               <h2>ED-DOM-STUDENT</h2>
               <span class="badge badge-lite">ETS Lite</span>
             </div>
-            <p class="meta">Versioni disponibili: <strong>2</strong> &bull; Ultima: <strong>V1.1</strong></p>
             <p class="desc"><strong>Banco Didattico Completo (Student / Multi-linea)</strong>: impianto completo su 2 linee (1.1 e 1.2) con Switch, DALI, Touch 4&#x27;&#x27;, Presenza, Termoregolazione (Valvole + Fan Coil), Stazione Meteo e Sensore Qualità Aria. Richiede <strong>ETS Lite</strong> (14 dispositivi).</p>
-            <p class="hint">&#9888;&#65039; <strong>Scegli la versione in base ai codici dei dispositivi</strong> che hai nel quadro:</p>
-            <div class="versions-list">
-              
-            <details open>
-              <summary>
-                <span><strong>V1.1</strong> &bull; 14 disp. (ETS Lite)</span>
-                <a class="btn-mini" href="projects/ED-DOM-STUDENT/ED-DOM-STUDENT-V1.1.knxproj" download onclick="event.stopPropagation()">Scarica V1.1</a>
-              </summary>
-              <div class="table-wrap"><table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead><tbody><tr><td><code>1.1.1</code></td><td><code>MTN6502-0101</code></td><td>SpaceLogic KNX USB Interface DIN Rail</td></tr><tr><td><code>1.1.2</code></td><td><code>MTN6705-0008</code></td><td>SpaceLogic KNX Switch Master</td></tr><tr><td><code>1.1.3</code></td><td><code>MTN6725-0101</code></td><td>SpaceLogic KNX DALI Gateway Pro</td></tr><tr><td><code>1.1.4</code></td><td><code>MTN6185-0xxx</code></td><td>Push-button Pro T, System M</td></tr><tr><td><code>1.1.5</code></td><td><code>MTN6194-6010</code></td><td>KNX Push Button Dynamic Labeling, universal</td></tr><tr><td><code>1.1.6</code></td><td><code>MTN6215-0410S</code></td><td>SpaceLogic KNX Secure 4&#x27;&#x27; Touch Unit</td></tr><tr><td><code>1.1.7</code></td><td><code>MTN6309xx</code></td><td>KNX ARGUS Presence with light control + IR</td></tr><tr><td><code>1.1.?</code></td><td><code>MTN6513-1203</code></td><td>SpaceLogic KNX Power Supply 320 mA</td></tr><tr><td><code>1.2.0</code></td><td><code>MTN6500-0101</code></td><td>SpaceLogic KNX Coupler DIN Rail</td></tr><tr><td><code>1.2.2</code></td><td><code>MTN6730-0002</code></td><td>SpaceLogic KNX Valve Drive Controller</td></tr><tr><td><code>1.2.3</code></td><td><code>MTN645094</code></td><td>KNX Fan coil actuator REG-K</td></tr><tr><td><code>1.2.4</code></td><td><code>MTN6904-0001</code></td><td>KNX weather station basic V2</td></tr><tr><td><code>1.2.5</code></td><td><code>MTN6005-0011</code></td><td>Air Quality Multisensor</td></tr><tr><td><code>1.2.?</code></td><td><code>MTN6513-1203</code></td><td>SpaceLogic KNX Power Supply 320 mA</td></tr></tbody></table></div>
-            </details>
-            <details>
-              <summary>
-                <span><strong>V1</strong> &bull; 14 disp. (ETS Lite)</span>
-                <a class="btn-mini" href="projects/ED-DOM-STUDENT/ED-DOM-STUDENT-V1.knxproj" download onclick="event.stopPropagation()">Scarica V1</a>
-              </summary>
-              <div class="table-wrap"><table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead><tbody><tr><td><code>1.1.1</code></td><td><code>MTN6502-0101</code></td><td>SpaceLogic KNX USB Interface DIN Rail</td></tr><tr><td><code>1.1.2</code></td><td><code>MTN6705-0008</code></td><td>SpaceLogic KNX Switch Master</td></tr><tr><td><code>1.1.3</code></td><td><code>MTN6725-0101</code></td><td>SpaceLogic KNX DALI Gateway Pro</td></tr><tr><td><code>1.1.4</code></td><td><code>MTN6185-0xxx</code></td><td>Push-button Pro T, System M</td></tr><tr><td><code>1.1.5</code></td><td><code>MTN6194-6010</code></td><td>KNX Push Button Dynamic Labeling, universal</td></tr><tr><td><code>1.1.6</code></td><td><code>MTN6215-0410S</code></td><td>SpaceLogic KNX Secure 4&#x27;&#x27; Touch Unit</td></tr><tr><td><code>1.1.7</code></td><td><code>MTN6309xx</code></td><td>KNX ARGUS Presence with light control + IR</td></tr><tr><td><code>1.1.?</code></td><td><code>MTN6513-1203</code></td><td>SpaceLogic KNX Power Supply 320 mA</td></tr><tr><td><code>1.2.0</code></td><td><code>MTN6500-0101</code></td><td>SpaceLogic KNX Coupler DIN Rail</td></tr><tr><td><code>1.2.2</code></td><td><code>MTN6730-0002</code></td><td>SpaceLogic KNX Valve Drive Controller</td></tr><tr><td><code>1.2.3</code></td><td><code>MTN645094</code></td><td>KNX Fan coil actuator REG-K</td></tr><tr><td><code>1.2.4</code></td><td><code>MTN6904-0001</code></td><td>KNX weather station basic V2</td></tr><tr><td><code>1.2.5</code></td><td><code>MTN6005-0011</code></td><td>Air Quality Multisensor</td></tr><tr><td><code>1.2.?</code></td><td><code>MTN6513-1203</code></td><td>SpaceLogic KNX Power Supply 320 mA</td></tr></tbody></table></div>
-            </details>
+            <div class="ver-bar">
+              <span class="ver-label">Versione:</span>
+              <div class="v-tabs"><button type="button" class="v-tab active" onclick="selectVer(2, 0)">V1.1</button><button type="button" class="v-tab" onclick="selectVer(2, 1)">V1</button></div>
+            </div>
+            
+            <div class="v-panel active" data-proj="2" data-ver="0">
+              <div class="v-meta">
+                <span><strong>14</strong> dispositivi &bull; Licenza: <strong>ETS Lite</strong></span>
+              </div>
+              <ul class="dev-list"><li><span class="code-pill">MTN6502-0101</span><span class="dev-name">SpaceLogic KNX USB Interface DIN Rail</span><span class="dev-addr">1.1.1</span></li><li><span class="code-pill">MTN6705-0008</span><span class="dev-name">SpaceLogic KNX Switch Master</span><span class="dev-addr">1.1.2</span></li><li><span class="code-pill">MTN6725-0101</span><span class="dev-name">SpaceLogic KNX DALI Gateway Pro</span><span class="dev-addr">1.1.3</span></li><li><span class="code-pill">MTN6185-0xxx</span><span class="dev-name">Push-button Pro T, System M</span><span class="dev-addr">1.1.4</span></li><li><span class="code-pill">MTN6194-6010</span><span class="dev-name">KNX Push Button Dynamic Labeling, universal</span><span class="dev-addr">1.1.5</span></li><li><span class="code-pill">MTN6215-0410S</span><span class="dev-name">SpaceLogic KNX Secure 4&#x27;&#x27; Touch Unit</span><span class="dev-addr">1.1.6</span></li><li><span class="code-pill">MTN6309xx</span><span class="dev-name">KNX ARGUS Presence with light control + IR</span><span class="dev-addr">1.1.7</span></li><li><span class="code-pill">MTN6513-1203</span><span class="dev-name">SpaceLogic KNX Power Supply 320 mA</span><span class="dev-addr">1.1.?</span></li><li><span class="code-pill">MTN6500-0101</span><span class="dev-name">SpaceLogic KNX Coupler DIN Rail</span><span class="dev-addr">1.2.0</span></li><li><span class="code-pill">MTN6730-0002</span><span class="dev-name">SpaceLogic KNX Valve Drive Controller</span><span class="dev-addr">1.2.2</span></li><li><span class="code-pill">MTN645094</span><span class="dev-name">KNX Fan coil actuator REG-K</span><span class="dev-addr">1.2.3</span></li><li><span class="code-pill">MTN6904-0001</span><span class="dev-name">KNX weather station basic V2</span><span class="dev-addr">1.2.4</span></li><li><span class="code-pill">MTN6005-0011</span><span class="dev-name">Air Quality Multisensor</span><span class="dev-addr">1.2.5</span></li><li><span class="code-pill">MTN6513-1203</span><span class="dev-name">SpaceLogic KNX Power Supply 320 mA</span><span class="dev-addr">1.2.?</span></li></ul>
+              <a class="btn-download" href="projects/ED-DOM-STUDENT/ED-DOM-STUDENT-V1.1.knxproj" download>Scarica ED-DOM-STUDENT (V1.1)</a>
+            </div>
+            <div class="v-panel" data-proj="2" data-ver="1">
+              <div class="v-meta">
+                <span><strong>14</strong> dispositivi &bull; Licenza: <strong>ETS Lite</strong></span>
+              </div>
+              <ul class="dev-list"><li><span class="code-pill">MTN6502-0101</span><span class="dev-name">SpaceLogic KNX USB Interface DIN Rail</span><span class="dev-addr">1.1.1</span></li><li><span class="code-pill">MTN6705-0008</span><span class="dev-name">SpaceLogic KNX Switch Master</span><span class="dev-addr">1.1.2</span></li><li><span class="code-pill">MTN6725-0101</span><span class="dev-name">SpaceLogic KNX DALI Gateway Pro</span><span class="dev-addr">1.1.3</span></li><li><span class="code-pill">MTN6185-0xxx</span><span class="dev-name">Push-button Pro T, System M</span><span class="dev-addr">1.1.4</span></li><li><span class="code-pill">MTN6194-6010</span><span class="dev-name">KNX Push Button Dynamic Labeling, universal</span><span class="dev-addr">1.1.5</span></li><li><span class="code-pill">MTN6215-0410S</span><span class="dev-name">SpaceLogic KNX Secure 4&#x27;&#x27; Touch Unit</span><span class="dev-addr">1.1.6</span></li><li><span class="code-pill">MTN6309xx</span><span class="dev-name">KNX ARGUS Presence with light control + IR</span><span class="dev-addr">1.1.7</span></li><li><span class="code-pill">MTN6513-1203</span><span class="dev-name">SpaceLogic KNX Power Supply 320 mA</span><span class="dev-addr">1.1.?</span></li><li><span class="code-pill">MTN6500-0101</span><span class="dev-name">SpaceLogic KNX Coupler DIN Rail</span><span class="dev-addr">1.2.0</span></li><li><span class="code-pill">MTN6730-0002</span><span class="dev-name">SpaceLogic KNX Valve Drive Controller</span><span class="dev-addr">1.2.2</span></li><li><span class="code-pill">MTN645094</span><span class="dev-name">KNX Fan coil actuator REG-K</span><span class="dev-addr">1.2.3</span></li><li><span class="code-pill">MTN6904-0001</span><span class="dev-name">KNX weather station basic V2</span><span class="dev-addr">1.2.4</span></li><li><span class="code-pill">MTN6005-0011</span><span class="dev-name">Air Quality Multisensor</span><span class="dev-addr">1.2.5</span></li><li><span class="code-pill">MTN6513-1203</span><span class="dev-name">SpaceLogic KNX Power Supply 320 mA</span><span class="dev-addr">1.2.?</span></li></ul>
+              <a class="btn-download" href="projects/ED-DOM-STUDENT/ED-DOM-STUDENT-V1.knxproj" download>Scarica ED-DOM-STUDENT (V1)</a>
             </div>
           </div>
         </article>
         
-        <article class="card">
-          <img src="projects/ED-DOM-TAP/images/cover.jpg" alt="ED-DOM-TAP" class="card-img">
+        <article class="card" id="proj-3">
+          <div class="card-media">
+            <img src="projects/ED-DOM-TAP/images/cover.jpg" alt="ED-DOM-TAP" class="card-img">
+          </div>
           <div class="card-body">
             <div class="card-top">
               <h2>ED-DOM-TAP</h2>
               <span class="badge badge-demo">Demo / Lite</span>
             </div>
-            <p class="meta">Versioni disponibili: <strong>1</strong> &bull; Ultima: <strong>V1</strong></p>
             <p class="desc"><strong>Modulo Singolo Tapparelle / Avvolgibili</strong>: progetto minimale con 1 solo attuatore da incasso Blind/Switch 2 canali con 3 ingressi.</p>
-            <p class="hint">&#9888;&#65039; <strong>Scegli la versione in base ai codici dei dispositivi</strong> che hai nel quadro:</p>
-            <div class="versions-list">
-              
-            <details open>
-              <summary>
-                <span><strong>V1</strong> &bull; 1 disp. (Demo / Lite)</span>
-                <a class="btn-mini" href="projects/ED-DOM-TAP/ED-DOM-TAP.knxproj" download onclick="event.stopPropagation()">Scarica V1</a>
-              </summary>
-              <div class="table-wrap"><table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead><tbody><tr><td><code>1.1.10</code></td><td><code>MTN6003-0012</code></td><td>SpaceLogic KNX FM Blind/Switch Act. 2g with 3 inputs</td></tr></tbody></table></div>
-            </details>
+            <div class="ver-bar">
+              <span class="ver-label">Versione:</span>
+              <div class="v-tabs"><button type="button" class="v-tab active" onclick="selectVer(3, 0)">V1</button></div>
+            </div>
+            
+            <div class="v-panel active" data-proj="3" data-ver="0">
+              <div class="v-meta">
+                <span><strong>1</strong> dispositivi &bull; Licenza: <strong>Demo / Lite</strong></span>
+              </div>
+              <ul class="dev-list"><li><span class="code-pill">MTN6003-0012</span><span class="dev-name">SpaceLogic KNX FM Blind/Switch Act. 2g with 3 inputs</span><span class="dev-addr">1.1.10</span></li></ul>
+              <a class="btn-download" href="projects/ED-DOM-TAP/ED-DOM-TAP.knxproj" download>Scarica ED-DOM-TAP (V1)</a>
             </div>
           </div>
         </article>
@@ -311,9 +359,14 @@
     </section>
   </main>
   <footer>
-    Ultimo aggiornamento: 27/11/2026 17:02
+    Ultimo aggiornamento: 27/11/2026 17:05
   </footer>
   <script>
+    function selectVer(projIdx, verIdx) {
+      const card = document.getElementById('proj-' + projIdx);
+      card.querySelectorAll('.v-tab').forEach((btn, i) => btn.classList.toggle('active', i === verIdx));
+      card.querySelectorAll('.v-panel').forEach((pan, i) => pan.classList.toggle('active', i === verIdx));
+    }
     function copyPwd(btn) {
       const pwd = document.getElementById('ets-pwd').textContent;
       navigator.clipboard.writeText(pwd);

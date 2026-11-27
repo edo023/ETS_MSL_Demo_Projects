@@ -29,4 +29,4 @@ Confronta i codici qui sotto in base al **tipo di impianto/valigia** e ai **disp
 7. Quando ETS chiede la password del progetto, digita **`0000`** e conferma.
 
 ---
-_Ultimo aggiornamento automatico: 27/11/2026 17:02_
+_Ultimo aggiornamento automatico: 27/11/2026 17:05_

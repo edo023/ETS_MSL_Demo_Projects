@@ -390,9 +390,8 @@ def generate_root_readme(root_dir: Path, projects_summary: list[dict]) -> None:
 
 def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], password: str | None) -> None:
     cards_html = []
-    for p in sorted(projects_summary, key=lambda x: x["name"].lower()):
+    for p_idx, p in enumerate(sorted(projects_summary, key=lambda x: x["name"].lower())):
         name_esc = html.escape(p["name"])
-        ver_esc = html.escape(p["latest_version"])
         lic = required_license(p["device_count"])
         lic_cls = "badge-demo" if p["device_count"] <= 5 else ("badge-lite" if p["device_count"] <= 20 else "badge-pro")
         desc_plain = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(p["summary"]))
@@ -401,57 +400,61 @@ def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], pas
             if p.get("cover_url")
             else '<div class="card-img placeholder">KNX / ETS</div>'
         )
-        dl_url = html.escape(f"projects/{p['name']}/{p['latest_filename']}")
 
         versions_sorted = sorted(p["versions"], key=lambda x: version_sort_key(x["version"]), reverse=True)
-        version_blocks = []
-        for idx, v in enumerate(versions_sorted):
+        tabs_html = []
+        panels_html = []
+        for v_idx, v in enumerate(versions_sorted):
             v_devs = v.get("data", {}).get("devices", [])
             v_lic = required_license(len(v_devs))
             v_url = html.escape(f"projects/{p['name']}/{v['filename']}")
             v_ver = html.escape(v["version"])
-            v_rows = "".join(
-                f"<tr><td><code>{html.escape(d['address'])}</code></td>"
-                f"<td><code>{html.escape(d.get('order', '-'))}</code></td>"
-                f"<td>{html.escape(d['model'])}</td></tr>"
+            active_cls = " active" if v_idx == 0 else ""
+
+            tabs_html.append(
+                f'<button type="button" class="v-tab{active_cls}" '
+                f'onclick="selectVer({p_idx}, {v_idx})">{v_ver}</button>'
+            )
+
+            dev_items = "".join(
+                f'<li><span class="code-pill">{html.escape(d.get("order", "-"))}</span>'
+                f'<span class="dev-name">{html.escape(d["model"])}</span>'
+                f'<span class="dev-addr">{html.escape(d["address"])}</span></li>'
                 for d in v_devs
             )
-            v_table = (
-                "<table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead>"
-                f"<tbody>{v_rows}</tbody></table>"
-                if v_rows
-                else "<p>Nessun componente estratto.</p>"
-            )
-            open_attr = " open" if idx == 0 else ""
-            version_blocks.append(f"""
-            <details{open_attr}>
-              <summary>
-                <span><strong>{v_ver}</strong> &bull; {len(v_devs)} disp. ({html.escape(v_lic)})</span>
-                <a class="btn-mini" href="{v_url}" download onclick="event.stopPropagation()">Scarica {v_ver}</a>
-              </summary>
-              <div class="table-wrap">{v_table}</div>
-            </details>""")
+            panel_list = f'<ul class="dev-list">{dev_items}</ul>' if dev_items else "<p>Nessun componente estratto.</p>"
+
+            panels_html.append(f"""
+            <div class="v-panel{active_cls}" data-proj="{p_idx}" data-ver="{v_idx}">
+              <div class="v-meta">
+                <span><strong>{len(v_devs)}</strong> dispositivi &bull; Licenza: <strong>{html.escape(v_lic)}</strong></span>
+              </div>
+              {panel_list}
+              <a class="btn-download" href="{v_url}" download>Scarica {name_esc} ({v_ver})</a>
+            </div>""")
 
         cards_html.append(f"""
-        <article class="card">
-          {cover_html}
+        <article class="card" id="proj-{p_idx}">
+          <div class="card-media">
+            {cover_html}
+          </div>
           <div class="card-body">
             <div class="card-top">
               <h2>{name_esc}</h2>
               <span class="badge {lic_cls}">{html.escape(lic)}</span>
             </div>
-            <p class="meta">Versioni disponibili: <strong>{len(versions_sorted)}</strong> &bull; Ultima: <strong>{ver_esc}</strong></p>
             <p class="desc">{desc_plain}</p>
-            <p class="hint">&#9888;&#65039; <strong>Scegli la versione in base ai codici dei dispositivi</strong> che hai nel quadro:</p>
-            <div class="versions-list">
-              {''.join(version_blocks)}
+            <div class="ver-bar">
+              <span class="ver-label">Versione:</span>
+              <div class="v-tabs">{''.join(tabs_html)}</div>
             </div>
+            {''.join(panels_html)}
           </div>
         </article>
         """)
 
     pwd_box = (
-        f'<div class="pwd-box">Password per aprire i progetti in ETS: <code id="ets-pwd">{html.escape(password)}</code> '
+        f'<div class="pwd-box">Password progetto ETS: <code id="ets-pwd">{html.escape(password)}</code> '
         '<button type="button" onclick="copyPwd(this)">Copia</button></div>'
         if password
         else ""
@@ -465,13 +468,13 @@ def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], pas
   <title>Progetti ETS (KNX) - Area Clienti</title>
   <style>
     :root {{
-      --bg: #f4f6f9;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
+      --text: #0f172a;
+      --muted: #64748b;
       --primary: #0f766e;
       --primary-hover: #0d5e57;
-      --border: #e5e7eb;
+      --border: #e2e8f0;
     }}
     * {{ box-sizing: border-box; }}
     body {{
@@ -484,32 +487,51 @@ def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], pas
     header {{
       background: linear-gradient(135deg, #0f766e, #115e59);
       color: #fff;
-      padding: 2.2rem 1.2rem;
+      padding: 2rem 1.2rem;
       text-align: center;
     }}
-    header h1 {{ margin: 0 0 0.4rem; font-size: 1.9rem; }}
-    header p {{ margin: 0; opacity: 0.92; max-width: 680px; margin-inline: auto; }}
-    main {{ max-width: 1120px; margin: 1.5rem auto 3rem; padding: 0 1rem; }}
+    header h1 {{ margin: 0 0 0.35rem; font-size: 1.85rem; }}
+    header p {{ margin: 0; opacity: 0.92; max-width: 680px; margin-inline: auto; font-size: 1rem; }}
+    main {{ max-width: 1080px; margin: 1.5rem auto 3rem; padding: 0 1rem; }}
     .guide {{
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 1.2rem 1.4rem;
       margin-bottom: 1.8rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }}
-    .guide h2 {{ margin: 0 0 0.6rem; font-size: 1.15rem; }}
-    .guide ol {{ margin: 0.4rem 0 0.8rem 1.2rem; padding: 0; }}
-    .guide li {{ margin-bottom: 0.25rem; }}
+    .guide-head {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 0.9rem;
+    }}
+    .guide-head h2 {{ margin: 0; font-size: 1.1rem; }}
+    .steps {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+    }}
+    .step {{
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.88rem;
+    }}
+    .step strong {{ display: block; color: var(--primary); margin-bottom: 0.15rem; }}
     .pwd-box {{
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.55rem;
       background: #ecfdf5;
       border: 1px solid #a7f3d0;
-      padding: 0.45rem 0.8rem;
+      padding: 0.35rem 0.75rem;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
     }}
     .pwd-box code {{ font-weight: 700; font-size: 1rem; color: #065f46; }}
     .pwd-box button {{
@@ -519,27 +541,31 @@ def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], pas
       padding: 0.25rem 0.6rem;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }}
     .grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 1.4rem;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 1.5rem;
+    }}
+    @media (max-width: 540px) {{
+      .grid {{ grid-template-columns: 1fr; }}
     }}
     .card {{
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      box-shadow: 0 2px 8px rgba(15,23,42,0.05);
     }}
     .card-img {{
       width: 100%;
-      height: 190px;
+      height: 200px;
       object-fit: cover;
-      background: #e5e7eb;
+      background: #e2e8f0;
+      display: block;
     }}
     .card-img.placeholder {{
       display: flex;
@@ -549,94 +575,111 @@ def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], pas
       font-weight: 700;
       font-size: 1.2rem;
     }}
-    .card-body {{ padding: 1.2rem; display: flex; flex-direction: column; flex: 1; }}
-    .card-top {{ display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }}
-    .card-top h2 {{ margin: 0; font-size: 1.2rem; }}
+    .card-body {{ padding: 1.25rem 1.35rem; display: flex; flex-direction: column; flex: 1; }}
+    .card-top {{ display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }}
+    .card-top h2 {{ margin: 0; font-size: 1.25rem; }}
     .badge {{
       font-size: 0.78rem;
       font-weight: 600;
-      padding: 0.25rem 0.6rem;
+      padding: 0.25rem 0.65rem;
       border-radius: 999px;
       white-space: nowrap;
     }}
     .badge-demo {{ background: #dcfce7; color: #166534; }}
     .badge-lite {{ background: #fef3c7; color: #92400e; }}
     .badge-pro {{ background: #fee2e2; color: #991b1b; }}
-    .meta {{ margin: 0.4rem 0 0.7rem; font-size: 0.9rem; color: var(--muted); }}
-    .desc {{ margin: 0 0 1rem; font-size: 0.95rem; }}
-    .actions {{ margin-top: auto; margin-bottom: 0.9rem; }}
+    .desc {{ margin: 0.55rem 0 1rem; font-size: 0.93rem; color: #334155; }}
+    .ver-bar {{
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.8rem;
+      padding-bottom: 0.7rem;
+      border-bottom: 1px solid var(--border);
+    }}
+    .ver-label {{ font-size: 0.86rem; font-weight: 600; color: var(--muted); }}
+    .v-tabs {{ display: flex; flex-wrap: wrap; gap: 0.4rem; }}
+    .v-tab {{
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s;
+    }}
+    .v-tab:hover {{ border-color: var(--primary); color: var(--primary); }}
+    .v-tab.active {{ background: var(--primary); border-color: var(--primary); color: #fff; }}
+    .v-panel {{ display: none; flex-direction: column; flex: 1; }}
+    .v-panel.active {{ display: flex; }}
+    .v-meta {{ font-size: 0.86rem; color: var(--muted); margin-bottom: 0.6rem; }}
+    .dev-list {{
+      list-style: none;
+      margin: 0 0 1rem;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      max-height: 240px;
+      overflow-y: auto;
+    }}
+    .dev-list li {{
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.45rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+    }}
+    .dev-list li:last-child {{ border-bottom: none; }}
+    .code-pill {{
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 0.15rem 0.45rem;
+      border-radius: 5px;
+      white-space: nowrap;
+    }}
+    .dev-name {{ flex: 1; min-width: 0; }}
+    .dev-addr {{ font-family: monospace; font-size: 0.78rem; color: var(--muted); }}
     .btn-download {{
+      margin-top: auto;
       display: block;
       text-align: center;
       background: var(--primary);
       color: #fff;
       text-decoration: none;
       font-weight: 600;
-      padding: 0.7rem 1rem;
-      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
       transition: background 0.15s;
     }}
     .btn-download:hover {{ background: var(--primary-hover); }}
-    details {{
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.5rem 0.75rem;
-      background: #f9fafb;
-      margin-bottom: 0.55rem;
-    }}
-    summary {{
-      cursor: pointer;
-      font-size: 0.9rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-    }}
-    .btn-mini {{
-      background: var(--primary);
-      color: #fff;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.8rem;
-      padding: 0.3rem 0.65rem;
-      border-radius: 6px;
-      white-space: nowrap;
-    }}
-    .btn-mini:hover {{ background: var(--primary-hover); }}
-    .hint {{
-      margin: 0 0 0.6rem;
-      font-size: 0.86rem;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      color: #92400e;
-      padding: 0.45rem 0.65rem;
-      border-radius: 8px;
-    }}
-    .versions-list {{ margin-top: auto; }}
-    .table-wrap {{ overflow-x: auto; margin-top: 0.6rem; }}
-    table {{ width: 100%; border-collapse: collapse; font-size: 0.82rem; }}
-    th, td {{ text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--border); }}
-    .versions {{ margin: 0.3rem 0 0; font-size: 0.82rem; color: var(--muted); }}
-    .versions a {{ color: var(--primary); text-decoration: none; }}
-    .versions a:hover {{ text-decoration: underline; }}
     footer {{ text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1rem; }}
   </style>
 </head>
 <body>
   <header>
     <h1>Progetti ETS (KNX) &mdash; Area Clienti</h1>
-    <p>Scegli il tuo impianto, controlla i componenti e scarica il file pronto da importare in ETS con un clic.</p>
+    <p>Seleziona il tuo impianto, scegli la versione in base ai codici dei dispositivi che hai nel quadro e scarica il file.</p>
   </header>
   <main>
     <section class="guide">
-      <h2>Come scaricare e aprire un progetto in ETS (4 passaggi)</h2>
-      <ol>
-        <li>Clicca sul pulsante verde <strong>Scarica Progetto</strong> qui sotto per salvare il file <code>.knxproj</code> sul tuo computer.</li>
-        <li>Apri <strong>ETS</strong> e clicca su <strong>Importa Progetto</strong> nella schermata iniziale.</li>
-        <li>Seleziona il file <code>.knxproj</code> appena scaricato.</li>
-        <li>Quando richiesto, inserisci la password del progetto e conferma.</li>
-      </ol>
-      {pwd_box}
+      <div class="guide-head">
+        <h2>Come importare un progetto in ETS</h2>
+        {pwd_box}
+      </div>
+      <div class="steps">
+        <div class="step"><strong>1. Controlla i codici</strong>Confronta i codici <code>MTN...</code> con quelli dei tuoi dispositivi e scegli la versione.</div>
+        <div class="step"><strong>2. Scarica il file</strong>Clicca sul pulsante verde <em>Scarica</em> per salvare il file <code>.knxproj</code>.</div>
+        <div class="step"><strong>3. Importa in ETS</strong>Apri ETS e clicca su <em>Importa Progetto</em> dalla schermata iniziale.</div>
+        <div class="step"><strong>4. Inserisci password</strong>Quando richiesta, digita la password <code>{html.escape(password or '')}</code> e conferma.</div>
+      </div>
     </section>
     <section class="grid">
       {''.join(cards_html)}
@@ -646,6 +689,11 @@ def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], pas
     Ultimo aggiornamento: {datetime.now().strftime('%d/%m/%Y %H:%M')}
   </footer>
   <script>
+    function selectVer(projIdx, verIdx) {{
+      const card = document.getElementById('proj-' + projIdx);
+      card.querySelectorAll('.v-tab').forEach((btn, i) => btn.classList.toggle('active', i === verIdx));
+      card.querySelectorAll('.v-panel').forEach((pan, i) => pan.classList.toggle('active', i === verIdx));
+    }}
     function copyPwd(btn) {{
       const pwd = document.getElementById('ets-pwd').textContent;
       navigator.clipboard.writeText(pwd);
