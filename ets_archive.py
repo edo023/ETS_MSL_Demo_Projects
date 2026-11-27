@@ -243,6 +243,7 @@ def generate_project_readme(
     proj_key: str,
     versions: list[dict],
     latest_data: dict,
+    latest_filename: str,
 ) -> str:
     readme_path = proj_dir / "README.md"
     existing_comment = read_existing_comment(readme_path)
@@ -291,6 +292,12 @@ def generate_project_readme(
         lines.append("_Nessun dispositivo trovato nel progetto._")
 
     lines.extend([
+        "## Come importare questo progetto in ETS",
+        "",
+        f"1. Scarica l'ultima versione: **[{latest_filename}]({latest_filename})** (su GitHub clicca sul link e poi sul pulsante **Download raw file** in alto a destra).",
+        "2. Apri **ETS** e nella schermata iniziale clicca su **Importa Progetto**.",
+        "3. Seleziona il file `.knxproj` scaricato.",
+        "4. Se richiesto, inserisci la password del progetto: **`0000`**.",
         "",
         "## Versioni Archiviate",
         "",
@@ -312,20 +319,41 @@ def generate_root_readme(root_dir: Path, projects_summary: list[dict]) -> None:
     lines = [
         "# Archivio Progetti ETS (KNX)",
         "",
-        "Raccolta ordinata dei progetti ETS con lista componenti, immagini e versioni archiviate.",
+        "Raccolta ordinata dei progetti ETS per i clienti, con lista dei componenti, immagini e istruzioni passo-passo per il download e l'importazione.",
         "",
-        "## Elenco Progetti",
+        "## Quale progetto devo scaricare?",
         "",
-        "| Progetto | Ultima Versione | Componenti | Licenza ETS | Descrizione |",
+        "Confronta i codici qui sotto in base al **tipo di impianto/valigia** e ai **dispositivi inclusi**:",
+        "",
+        "| Progetto | Ultima Versione | Componenti | Licenza ETS | Cosa contiene / Differenze |",
         "| :--- | :--- | :---: | :---: | :--- |",
     ]
     for p in sorted(projects_summary, key=lambda x: x["name"].lower()):
         link = f"[{p['name']}](projects/{p['name']}/README.md)"
         desc = p["summary"].replace("|", "\\|")
         lic = required_license(p["device_count"])
-        lines.append(f"| {link} | `{p['latest_version']}` | {p['device_count']} | {lic} | {desc} |")
+        models_preview = ", ".join(p["models"][:3])
+        if len(p["models"]) > 3:
+            models_preview += f" (+ altri {len(p['models']) - 3})"
+        cell_desc = f"{desc}<br><sub>**Dispositivi:** {models_preview}</sub>" if models_preview else desc
+        lines.append(f"| {link} | `{p['latest_version']}` | {p['device_count']} | {lic} | {cell_desc} |")
 
     lines.extend([
+        "",
+        "### Legenda Licenze ETS",
+        "- **Demo / Lite** (fino a 5 dispositivi): apribile anche con **ETS Demo** gratuita.",
+        "- **ETS Lite** (6–20 dispositivi): richiede almeno **ETS Lite** (non apribile con la versione Demo).",
+        "- **ETS Professional** (oltre 20 dispositivi): richiede **ETS Professional**.",
+        "",
+        "## Come scaricare e importare un progetto in ETS (Guida Passo-Passo)",
+        "",
+        "1. **Scegli il progetto** nella tabella sopra e clicca sul suo nome (es. `ED-DOM-HOME`).",
+        "2. Nella sezione **Versioni Archiviate** (o nel box di importazione), clicca sul file `.knxproj` più recente (quello più in alto nella lista).",
+        "3. Nella pagina che si apre su GitHub, clicca sul pulsante **Download raw file** (icona con la freccia verso il basso in alto a destra) per salvare il file sul tuo PC.",
+        "4. Apri **ETS** sul tuo computer.",
+        "5. Nella schermata iniziale clicca su **Importa Progetto** (oppure dal menu **Progetti** → **Importa**).",
+        "6. Seleziona il file `.knxproj` appena scaricato.",
+        "7. Quando ETS chiede la password del progetto, digita **`0000`** e conferma.",
         "",
         "---",
         f"_Ultimo aggiornamento automatico: {datetime.now().strftime('%d/%m/%Y %H:%M')}_",
@@ -391,13 +419,15 @@ def main() -> None:
 
         latest = max(versions, key=lambda x: version_sort_key(x["version"]))
         latest_data = extract_project_data(proj_dir / latest["filename"], images_dir, password=args.password)
-        summary = generate_project_readme(proj_dir, proj_key, versions, latest_data)
+        summary = generate_project_readme(proj_dir, proj_key, versions, latest_data, latest["filename"])
 
+        unique_models = list(dict.fromkeys(d["model"] for d in latest_data["devices"] if d["model"] and d["model"] != "-"))
         projects_summary.append({
             "name": proj_key,
             "latest_version": latest["version"],
             "device_count": len(latest_data["devices"]),
             "summary": summary,
+            "models": unique_models,
         })
         print(f"[OK] {proj_key} ({latest['version']}): {len(latest_data['devices'])} componenti estratti.")
 
