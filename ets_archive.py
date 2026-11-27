@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""
+ETS Project Archiver & GitHub Documentation Generator
+Scansiona i file .knxproj, li organizza per progetto/versione in projects/,
+estrae la lista dei componenti, eventuali immagini di copertina e genera
+README.md ordinati e pronti per GitHub.
+"""
+
+import argparse
+import base64
+import hashlib
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from pathlib import Path
+from zipfile import BadZipFile
+try:
+    import pyzipper
+    ZipFile = pyzipper.AESZipFile
+except ImportError:
+    from zipfile import ZipFile
+
+
+VERSION_RE = re.compile(r"^(.+?)[-_ ]+(V\d+(?:\.\d+)*)$", re.IGNORECASE)
+COMMENT_START = "<!-- COMMENT_START -->"
+COMMENT_END = "<!-- COMMENT_END -->"
+
+
+def parse_project_name_and_version(filename: str) -> tuple[str, str]:
+    stem = Path(filename).stem
+    m = VERSION_RE.match(stem)
+    if m:
+        return m.group(1), m.group(2).upper()
+    return stem, "V1"
+
+
+def version_sort_key(version_str: str) -> tuple:
+    nums = re.findall(r"\d+", version_str)
+    return tuple(int(n) for n in nums) if nums else (0,)
+
+
+def strip_ns(tag: str) -> str:
+    return tag.split("}", 1)[-1] if "}" in tag else tag
+
+
+def load_catalog_names(outer_zip: ZipFile) -> dict[str, str]:
+    """Mappa ProductRefId / Hardware2ProgramRefId -> Nome prodotto leggibile."""
+    catalog: dict[str, str] = {}
+    for name in outer_zip.namelist():
+        if name.endswith("/Catalog.xml") or name == "Catalog.xml":
+            try:
+                root = ET.fromstring(outer_zip.read(name))
+                for elem in root.iter():
+                    tag = strip_ns(elem.tag)
+                    if tag in ("CatalogItem", "Product"):
+                        item_id = elem.attrib.get("Id") or elem.attrib.get("ProductRefId")
+                        text = elem.attrib.get("Name") or elem.attrib.get("VisibleDescription")
+                        if item_id and text:
+                            catalog[item_id] = text
+                        prod_ref = elem.attrib.get("ProductRefId")
+                        if prod_ref and text:
+                            catalog[prod_ref] = text
+            except Exception:
+                pass
+    return catalog
+
+
+def ets6_derive_password(password: str) -> bytes:
+    dk = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-16-le"),
+        b"21.project.ets.knx.org",
+        65536,
+        32,
+    )
+    return base64.b64encode(dk)
+
+
+def read_zip_entry(zf: ZipFile, name: str, password: str | None) -> bytes:
+    try:
+        return zf.read(name)
+    except RuntimeError as e:
+        if password and ("encrypted" in str(e).lower() or "password" in str(e).lower()):
+            try:
+                return zf.read(name, pwd=ets6_derive_password(password))
+            except RuntimeError:
+                return zf.read(name, pwd=password.encode("utf-8"))
+        raise
+
+
+def extract_project_data(knxproj_path: Path, images_dir: Path, password: str | None = "0000") -> dict:
+    """Estrae metadati, immagine di copertina e lista dispositivi da un .knxproj."""
+    data = {
+        "project_name": knxproj_path.stem,
+        "comment": "",
+        "cover_image": None,
+        "devices": [],
+        "error": None,
+    }
+
+    try:
+        with ZipFile(knxproj_path, "r") as outer_zip:
+            catalog = load_catalog_names(outer_zip)
+            namelist = outer_zip.namelist()
+
+            # Trova il container del progetto: ETS6 (P-XXXX.zip) o ETS5 (P-XXXX/0.xml)
+            inner_zip_names = [n for n in namelist if re.match(r"^P-[^/]+\.zip$", n)]
+            project_xml_bytes = None
+            zero_xml_bytes = None
+
+            if inner_zip_names:
+                try:
+                    with ZipFile(io.BytesIO(outer_zip.read(inner_zip_names[0])), "r") as inner_zip:
+                        inner_names = inner_zip.namelist()
+                        if "project.xml" in inner_names:
+                            try:
+                                project_xml_bytes = read_zip_entry(inner_zip, "project.xml", password)
+                            except RuntimeError:
+                                pass
+                        for img_name in ("project.jpg", "project.png", "cover.jpg", "cover.png"):
+                            if img_name in inner_names:
+                                try:
+                                    img_bytes = read_zip_entry(inner_zip, img_name, password)
+                                    images_dir.mkdir(parents=True, exist_ok=True)
+                                    ext = Path(img_name).suffix
+                                    out_img = images_dir / f"cover{ext}"
+                                    if not out_img.exists():
+                                        out_img.write_bytes(img_bytes)
+                                    data["cover_image"] = f"images/cover{ext}"
+                                except RuntimeError:
+                                    pass
+                                break
+                        if "0.xml" in inner_names:
+                            zero_xml_bytes = read_zip_entry(inner_zip, "0.xml", password)
+                except RuntimeError as e:
+                    if "encrypted" in str(e).lower() or "password" in str(e).lower():
+                        data["error"] = "Progetto protetto da password (impossibile estrarre i componenti automaticamente)."
+                        return data
+                    raise
+            else:
+                zero_candidates = [n for n in namelist if re.match(r"^P-[^/]+/0\.xml$", n)]
+                proj_candidates = [n for n in namelist if re.match(r"^P-[^/]+/project\.xml$", n)]
+                if zero_candidates:
+                    zero_xml_bytes = outer_zip.read(zero_candidates[0])
+                if proj_candidates:
+                    project_xml_bytes = outer_zip.read(proj_candidates[0])
+
+            if project_xml_bytes:
+                try:
+                    proot = ET.fromstring(project_xml_bytes)
+                    for elem in proot.iter():
+                        if strip_ns(elem.tag) == "ProjectInformation":
+                            if elem.attrib.get("Name"):
+                                data["project_name"] = elem.attrib["Name"]
+                            if elem.attrib.get("Comment"):
+                                data["comment"] = elem.attrib["Comment"]
+                            break
+                except Exception:
+                    pass
+
+            if zero_xml_bytes:
+                zroot = ET.fromstring(zero_xml_bytes)
+                devices = []
+                # Attraversa Area -> Line -> DeviceInstance per costruire l'indirizzo individuale
+                for area in zroot.iter():
+                    if strip_ns(area.tag) != "Area":
+                        continue
+                    area_addr = area.attrib.get("Address", "?")
+                    for line in area:
+                        if strip_ns(line.tag) != "Line":
+                            continue
+                        line_addr = line.attrib.get("Address", "?")
+                        for dev in line.iter():
+                            if strip_ns(dev.tag) != "DeviceInstance":
+                                continue
+                            dev_addr = dev.attrib.get("Address", "?")
+                            ind_addr = f"{area_addr}.{line_addr}.{dev_addr}"
+                            name = dev.attrib.get("Name") or dev.attrib.get("Description") or "Dispositivo senza nome"
+                            desc = dev.attrib.get("Description") or dev.attrib.get("Comment") or ""
+                            prod_ref = dev.attrib.get("ProductRefId", "")
+                            hw_ref = dev.attrib.get("Hardware2ProgramRefId", "")
+                            model = catalog.get(prod_ref) or catalog.get(hw_ref) or prod_ref or "-"
+                            devices.append({
+                                "address": ind_addr,
+                                "name": name.strip(),
+                                "model": model.strip(),
+                                "description": desc.strip().replace("\n", " "),
+                            })
+                # Ordina per indirizzo individuale numerico
+                def addr_key(d):
+                    parts = []
+                    for p in d["address"].split("."):
+                        parts.append(int(p) if p.isdigit() else 999)
+                    return tuple(parts)
+
+                devices.sort(key=addr_key)
+                data["devices"] = devices
+
+    except BadZipFile:
+        data["error"] = "File .knxproj non valido o danneggiato."
+    except Exception as exc:
+        data["error"] = f"Errore durante la lettura: {exc}"
+
+    return data
+
+
+def read_existing_comment(readme_path: Path) -> str | None:
+    if not readme_path.exists():
+        return None
+    content = readme_path.read_text(encoding="utf-8")
+    if COMMENT_START in content and COMMENT_END in content:
+        start = content.index(COMMENT_START) + len(COMMENT_START)
+        end = content.index(COMMENT_END)
+        return content[start:end].strip()
+    return None
+
+
+def find_existing_image(images_dir: Path) -> str | None:
+    if not images_dir.exists():
+        return None
+    for ext in (".png", ".jpg", ".jpeg", ".webp"):
+        for f in sorted(images_dir.iterdir()):
+            if f.suffix.lower() == ext:
+                return f"images/{f.name}"
+    return None
+
+
+def generate_project_readme(
+    proj_dir: Path,
+    proj_key: str,
+    versions: list[dict],
+    latest_data: dict,
+) -> str:
+    readme_path = proj_dir / "README.md"
+    existing_comment = read_existing_comment(readme_path)
+    comment_text = (
+        existing_comment
+        if existing_comment
+        else (latest_data["comment"] or "_Aggiungi qui una breve descrizione dell'impianto per il cliente._")
+    )
+
+    cover = find_existing_image(proj_dir / "images") or latest_data.get("cover_image")
+
+    lines = [f"# {proj_key}", ""]
+
+    if cover:
+        lines.extend([f"![Immagine progetto {proj_key}]({cover})", ""])
+    else:
+        lines.extend([
+            "> 💡 *Per aggiungere un'immagine di anteprima, inserisci un file `.png` o `.jpg` nella cartella `images/`.*",
+            "",
+        ])
+
+    lines.extend([
+        "## Descrizione",
+        "",
+        COMMENT_START,
+        comment_text,
+        COMMENT_END,
+        "",
+        "## Lista Componenti",
+        "",
+    ])
+
+    if latest_data.get("error"):
+        lines.append(f"> ⚠️ {latest_data['error']}")
+    elif latest_data["devices"]:
+        lines.append(f"Totale dispositivi: **{len(latest_data['devices'])}**\n")
+        lines.append("| Indirizzo | Nome | Modello / Prodotto | Note / Descrizione |")
+        lines.append("| :--- | :--- | :--- | :--- |")
+        for d in latest_data["devices"]:
+            name = d["name"].replace("|", "\\|")
+            model = d["model"].replace("|", "\\|")
+            desc = d["description"].replace("|", "\\|") or "-"
+            lines.append(f"| `{d['address']}` | {name} | {model} | {desc} |")
+    else:
+        lines.append("_Nessun dispositivo trovato nel progetto._")
+
+    lines.extend([
+        "",
+        "## Versioni Archiviate",
+        "",
+        "| Versione | File | Data Modifica |",
+        "| :--- | :--- | :--- |",
+    ])
+    for v in sorted(versions, key=lambda x: version_sort_key(x["version"]), reverse=True):
+        lines.append(f"| **{v['version']}** | [{v['filename']}]({v['filename']}) | {v['mtime']} |")
+
+    lines.append("")
+    readme_path.write_text("\n".join(lines), encoding="utf-8")
+
+    # Ritorna prima riga non vuota del commento per l'indice principale
+    first_line = next((l.strip() for l in comment_text.splitlines() if l.strip()), "")
+    return first_line
+
+
+def generate_root_readme(root_dir: Path, projects_summary: list[dict]) -> None:
+    lines = [
+        "# Archivio Progetti ETS (KNX)",
+        "",
+        "Raccolta ordinata dei progetti ETS con lista componenti, immagini e versioni archiviate.",
+        "",
+        "## Elenco Progetti",
+        "",
+        "| Progetto | Ultima Versione | Componenti | Descrizione |",
+        "| :--- | :--- | :---: | :--- |",
+    ]
+    for p in sorted(projects_summary, key=lambda x: x["name"].lower()):
+        link = f"[{p['name']}](projects/{p['name']}/README.md)"
+        desc = p["summary"].replace("|", "\\|")
+        lines.append(f"| {link} | `{p['latest_version']}` | {p['device_count']} | {desc} |")
+
+    lines.extend([
+        "",
+        "---",
+        f"_Ultimo aggiornamento automatico: {datetime.now().strftime('%d/%m/%Y %H:%M')}_",
+        "",
+    ])
+    (root_dir / "README.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def git_sync(root_dir: Path) -> None:
+    try:
+        subprocess.run(["git", "add", "README.md", "projects", ".gitignore", "ets_archive.py", "aggiorna_archivio.bat"], cwd=root_dir, check=False)
+        status = subprocess.run(["git", "status", "--porcelain"], cwd=root_dir, capture_output=True, text=True, check=True)
+        if not status.stdout.strip():
+            print("Nessuna modifica da caricare su GitHub.")
+            return
+        msg = f"Aggiornamento archivio ETS ({datetime.now().strftime('%Y-%m-%d %H:%M')})"
+        subprocess.run(["git", "commit", "-m", msg], cwd=root_dir, check=True)
+        subprocess.run(["git", "push"], cwd=root_dir, check=True)
+        print("Push su GitHub completato con successo!")
+    except subprocess.CalledProcessError as e:
+        print(f"Errore Git: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Archivia progetti ETS e genera documentazione per GitHub.")
+    parser.add_argument("--source", default=".", help="Cartella contenente i file .knxproj (default: cartella corrente)")
+    parser.add_argument("--password", default=os.environ.get("ETS_PASSWORD", "0000"), help="Password dei progetti ETS (default: 0000)")
+    parser.add_argument("--push", action="store_true", help="Esegue git add, commit e push al termine")
+    args = parser.parse_args()
+
+    root_dir = Path(args.source).resolve()
+    projects_dir = root_dir / "projects"
+    projects_dir.mkdir(exist_ok=True)
+
+    knx_files = sorted(root_dir.glob("*.knxproj"))
+    if not knx_files:
+        print(f"Nessun file .knxproj trovato in {root_dir}")
+        return
+
+    grouped: dict[str, list[dict]] = {}
+    for f in knx_files:
+        proj_key, version = parse_project_name_and_version(f.name)
+        mtime = datetime.fromtimestamp(f.stat().st_mtime).strftime("%d/%m/%Y %H:%M")
+        grouped.setdefault(proj_key, []).append({
+            "path": f,
+            "filename": f.name,
+            "version": version,
+            "mtime": mtime,
+        })
+
+    projects_summary = []
+    for proj_key, versions in grouped.items():
+        proj_dir = projects_dir / proj_key
+        images_dir = proj_dir / "images"
+        proj_dir.mkdir(parents=True, exist_ok=True)
+        images_dir.mkdir(exist_ok=True)
+
+        for v in versions:
+            dest = proj_dir / v["filename"]
+            if not dest.exists() or dest.stat().st_size != v["path"].stat().st_size:
+                shutil.copy2(v["path"], dest)
+
+        latest = max(versions, key=lambda x: version_sort_key(x["version"]))
+        latest_data = extract_project_data(proj_dir / latest["filename"], images_dir, password=args.password)
+        summary = generate_project_readme(proj_dir, proj_key, versions, latest_data)
+
+        projects_summary.append({
+            "name": proj_key,
+            "latest_version": latest["version"],
+            "device_count": len(latest_data["devices"]),
+            "summary": summary,
+        })
+        print(f"[OK] {proj_key} ({latest['version']}): {len(latest_data['devices'])} componenti estratti.")
+
+    generate_root_readme(root_dir, projects_summary)
+    print(f"[OK] Generato {root_dir / 'README.md'}")
+
+    if args.push:
+        git_sync(root_dir)
+
+
+if __name__ == "__main__":
+    main()
