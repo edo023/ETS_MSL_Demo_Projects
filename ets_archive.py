@@ -49,9 +49,10 @@ def strip_ns(tag: str) -> str:
     return tag.split("}", 1)[-1] if "}" in tag else tag
 
 
-def load_catalog_names(outer_zip: ZipFile) -> dict[str, str]:
-    """Mappa ProductRefId / Hardware2ProgramRefId -> Nome prodotto leggibile."""
+def load_catalog_names(outer_zip: ZipFile) -> tuple[dict[str, str], dict[str, str]]:
+    """Mappa ProductRefId / Hardware2ProgramRefId -> (Nome prodotto, Codice OrderNumber)."""
     catalog: dict[str, str] = {}
+    orders: dict[str, str] = {}
     for name in outer_zip.namelist():
         if name.endswith("/Catalog.xml") or name == "Catalog.xml":
             try:
@@ -68,7 +69,21 @@ def load_catalog_names(outer_zip: ZipFile) -> dict[str, str]:
                             catalog[prod_ref] = text
             except Exception:
                 pass
-    return catalog
+        elif name.endswith("/Hardware.xml") or name == "Hardware.xml":
+            try:
+                root = ET.fromstring(outer_zip.read(name))
+                for elem in root.iter():
+                    if strip_ns(elem.tag) == "Product":
+                        prod_id = elem.attrib.get("Id")
+                        text = elem.attrib.get("Text")
+                        order = elem.attrib.get("OrderNumber")
+                        if prod_id and text and prod_id not in catalog:
+                            catalog[prod_id] = text
+                        if prod_id and order:
+                            orders[prod_id] = order
+            except Exception:
+                pass
+    return catalog, orders
 
 
 def ets6_derive_password(password: str) -> bytes:
@@ -106,7 +121,7 @@ def extract_project_data(knxproj_path: Path, images_dir: Path, password: str | N
 
     try:
         with ZipFile(knxproj_path, "r") as outer_zip:
-            catalog = load_catalog_names(outer_zip)
+            catalog, orders = load_catalog_names(outer_zip)
             namelist = outer_zip.namelist()
 
             # Trova il container del progetto: ETS6 (P-XXXX.zip) o ETS5 (P-XXXX/0.xml)
@@ -186,9 +201,11 @@ def extract_project_data(knxproj_path: Path, images_dir: Path, password: str | N
                             prod_ref = dev.attrib.get("ProductRefId", "")
                             hw_ref = dev.attrib.get("Hardware2ProgramRefId", "")
                             model = catalog.get(prod_ref) or catalog.get(hw_ref) or prod_ref or "-"
+                            order_num = orders.get(prod_ref) or "-"
                             devices.append({
                                 "address": ind_addr,
                                 "name": name.strip(),
+                                "order": order_num.strip(),
                                 "model": model.strip(),
                                 "description": desc.strip().replace("\n", " "),
                             })
@@ -281,32 +298,40 @@ def generate_project_readme(
         lines.append(f"> ⚠️ {latest_data['error']}")
     elif latest_data["devices"]:
         lic = required_license(len(latest_data["devices"]))
-        lines.append(f"Totale dispositivi: **{len(latest_data['devices'])}** — Licenza minima richiesta: **{lic}**\n")
-        lines.append("| Indirizzo | Nome | Modello / Prodotto | Note / Descrizione |")
-        lines.append("| :--- | :--- | :--- | :--- |")
+        lines.append(f"Totale dispositivi (ultima versione): **{len(latest_data['devices'])}** — Licenza minima richiesta: **{lic}**\n")
+        lines.append("| Indirizzo | Codice Prodotto | Nome | Modello / Prodotto | Note / Descrizione |")
+        lines.append("| :--- | :--- | :--- | :--- | :--- |")
         for d in latest_data["devices"]:
+            order = d.get("order", "-").replace("|", "\\|")
             name = d["name"].replace("|", "\\|")
             model = d["model"].replace("|", "\\|")
             desc = d["description"].replace("|", "\\|") or "-"
-            lines.append(f"| `{d['address']}` | {name} | {model} | {desc} |")
+            lines.append(f"| `{d['address']}` | `{order}` | {name} | {model} | {desc} |")
     else:
         lines.append("_Nessun dispositivo trovato nel progetto._")
 
     lines.extend([
+        "",
         "## Come importare questo progetto in ETS",
         "",
-        f"1. Scarica l'ultima versione: **[{latest_filename}]({latest_filename})** (su GitHub clicca sul link e poi sul pulsante **Download raw file** in alto a destra).",
-        "2. Apri **ETS** e nella schermata iniziale clicca su **Importa Progetto**.",
-        "3. Seleziona il file `.knxproj` scaricato.",
-        "4. Se richiesto, inserisci la password del progetto: **`0000`**.",
+        "1. **Controlla i codici dei dispositivi** nel tuo impianto e scegli la versione corrispondente nella tabella qui sotto.",
+        "2. Clicca sul file `.knxproj` della versione scelta (su GitHub clicca poi sul pulsante **Download raw file** in alto a destra).",
+        "3. Apri **ETS** e nella schermata iniziale clicca su **Importa Progetto**.",
+        "4. Seleziona il file `.knxproj` scaricato.",
+        "5. Se richiesto, inserisci la password del progetto: **`0000`**.",
         "",
-        "## Versioni Archiviate",
+        "## Versioni Archiviate (Scegli in base ai dispositivi)",
         "",
-        "| Versione | File | Data Modifica |",
-        "| :--- | :--- | :--- |",
+        "| Versione | Dispositivi / Codici inclusi | Licenza | File | Data |",
+        "| :--- | :--- | :---: | :--- | :--- |",
     ])
     for v in sorted(versions, key=lambda x: version_sort_key(x["version"]), reverse=True):
-        lines.append(f"| **{v['version']}** | [{v['filename']}]({v['filename']}) | {v['mtime']} |")
+        v_devs = v.get("data", {}).get("devices", [])
+        v_lic = required_license(len(v_devs))
+        v_codes = "<br>".join(
+            f"`{d.get('order', '-')}` {d['model']}" for d in v_devs
+        ) or "_Non disponibile_"
+        lines.append(f"| **{v['version']}** | {v_codes} | {v_lic} | [{v['filename']}]({v['filename']}) | {v['mtime']} |")
 
     lines.append("")
     readme_path.write_text("\n".join(lines), encoding="utf-8")
@@ -378,24 +403,34 @@ def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], pas
         )
         dl_url = html.escape(f"projects/{p['name']}/{p['latest_filename']}")
 
-        dev_rows = []
-        for d in p["devices"]:
-            dev_rows.append(
+        versions_sorted = sorted(p["versions"], key=lambda x: version_sort_key(x["version"]), reverse=True)
+        version_blocks = []
+        for idx, v in enumerate(versions_sorted):
+            v_devs = v.get("data", {}).get("devices", [])
+            v_lic = required_license(len(v_devs))
+            v_url = html.escape(f"projects/{p['name']}/{v['filename']}")
+            v_ver = html.escape(v["version"])
+            v_rows = "".join(
                 f"<tr><td><code>{html.escape(d['address'])}</code></td>"
-                f"<td>{html.escape(d['model'])}</td>"
-                f"<td>{html.escape(d['name'])}</td></tr>"
+                f"<td><code>{html.escape(d.get('order', '-'))}</code></td>"
+                f"<td>{html.escape(d['model'])}</td></tr>"
+                for d in v_devs
             )
-        dev_table = (
-            "<table><thead><tr><th>Indirizzo</th><th>Modello</th><th>Nome</th></tr></thead>"
-            f"<tbody>{''.join(dev_rows)}</tbody></table>"
-            if dev_rows
-            else "<p>Nessun componente estratto.</p>"
-        )
-
-        old_versions_links = " &middot; ".join(
-            f'<a href="{html.escape(f"projects/{p["name"]}/{v["filename"]}")}" download>{html.escape(v["version"])}</a>'
-            for v in sorted(p["versions"], key=lambda x: version_sort_key(x["version"]), reverse=True)
-        )
+            v_table = (
+                "<table><thead><tr><th>Ind.</th><th>Codice</th><th>Dispositivo</th></tr></thead>"
+                f"<tbody>{v_rows}</tbody></table>"
+                if v_rows
+                else "<p>Nessun componente estratto.</p>"
+            )
+            open_attr = " open" if idx == 0 else ""
+            version_blocks.append(f"""
+            <details{open_attr}>
+              <summary>
+                <span><strong>{v_ver}</strong> &bull; {len(v_devs)} disp. ({html.escape(v_lic)})</span>
+                <a class="btn-mini" href="{v_url}" download onclick="event.stopPropagation()">Scarica {v_ver}</a>
+              </summary>
+              <div class="table-wrap">{v_table}</div>
+            </details>""")
 
         cards_html.append(f"""
         <article class="card">
@@ -405,16 +440,12 @@ def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], pas
               <h2>{name_esc}</h2>
               <span class="badge {lic_cls}">{html.escape(lic)}</span>
             </div>
-            <p class="meta">Versione: <strong>{ver_esc}</strong> &bull; Dispositivi: <strong>{p['device_count']}</strong></p>
+            <p class="meta">Versioni disponibili: <strong>{len(versions_sorted)}</strong> &bull; Ultima: <strong>{ver_esc}</strong></p>
             <p class="desc">{desc_plain}</p>
-            <div class="actions">
-              <a class="btn-download" href="{dl_url}" download>Scarica Progetto ({ver_esc})</a>
+            <p class="hint">&#9888;&#65039; <strong>Scegli la versione in base ai codici dei dispositivi</strong> che hai nel quadro:</p>
+            <div class="versions-list">
+              {''.join(version_blocks)}
             </div>
-            <details>
-              <summary>Vedi lista componenti ({p['device_count']})</summary>
-              <div class="table-wrap">{dev_table}</div>
-            </details>
-            <p class="versions">Tutte le versioni: {old_versions_links}</p>
           </div>
         </article>
         """)
@@ -551,9 +582,37 @@ def generate_github_pages_html(root_dir: Path, projects_summary: list[dict], pas
       border-radius: 8px;
       padding: 0.5rem 0.75rem;
       background: #f9fafb;
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.55rem;
     }}
-    summary {{ cursor: pointer; font-weight: 600; font-size: 0.9rem; }}
+    summary {{
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }}
+    .btn-mini {{
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }}
+    .btn-mini:hover {{ background: var(--primary-hover); }}
+    .hint {{
+      margin: 0 0 0.6rem;
+      font-size: 0.86rem;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 0.45rem 0.65rem;
+      border-radius: 8px;
+    }}
+    .versions-list {{ margin-top: auto; }}
     .table-wrap {{ overflow-x: auto; margin-top: 0.6rem; }}
     table {{ width: 100%; border-collapse: collapse; font-size: 0.82rem; }}
     th, td {{ text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--border); }}
@@ -654,9 +713,10 @@ def main() -> None:
             dest = proj_dir / v["filename"]
             if v["path"].resolve() != dest.resolve():
                 shutil.move(str(v["path"]), str(dest))
+            v["data"] = extract_project_data(dest, images_dir, password=args.password)
 
         latest = max(versions, key=lambda x: version_sort_key(x["version"]))
-        latest_data = extract_project_data(proj_dir / latest["filename"], images_dir, password=args.password)
+        latest_data = latest["data"]
         summary = generate_project_readme(proj_dir, proj_key, versions, latest_data, latest["filename"])
 
         cover_rel = find_existing_image(images_dir) or latest_data.get("cover_image")

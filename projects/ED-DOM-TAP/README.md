@@ -10,20 +10,22 @@
 
 ## Lista Componenti
 
-Totale dispositivi: **1** — Licenza minima richiesta: **Demo / Lite**
+Totale dispositivi (ultima versione): **1** — Licenza minima richiesta: **Demo / Lite**
 
-| Indirizzo | Nome | Modello / Prodotto | Note / Descrizione |
-| :--- | :--- | :--- | :--- |
-| `1.1.10` | Dispositivo senza nome | SpaceLogic KNX FM Blind/Switch Act. 2g with 3 inputs | - |
+| Indirizzo | Codice Prodotto | Nome | Modello / Prodotto | Note / Descrizione |
+| :--- | :--- | :--- | :--- | :--- |
+| `1.1.10` | `MTN6003-0012` | Dispositivo senza nome | SpaceLogic KNX FM Blind/Switch Act. 2g with 3 inputs | - |
+
 ## Come importare questo progetto in ETS
 
-1. Scarica l'ultima versione: **[ED-DOM-TAP.knxproj](ED-DOM-TAP.knxproj)** (su GitHub clicca sul link e poi sul pulsante **Download raw file** in alto a destra).
-2. Apri **ETS** e nella schermata iniziale clicca su **Importa Progetto**.
-3. Seleziona il file `.knxproj` scaricato.
-4. Se richiesto, inserisci la password del progetto: **`0000`**.
+1. **Controlla i codici dei dispositivi** nel tuo impianto e scegli la versione corrispondente nella tabella qui sotto.
+2. Clicca sul file `.knxproj` della versione scelta (su GitHub clicca poi sul pulsante **Download raw file** in alto a destra).
+3. Apri **ETS** e nella schermata iniziale clicca su **Importa Progetto**.
+4. Seleziona il file `.knxproj` scaricato.
+5. Se richiesto, inserisci la password del progetto: **`0000`**.
 
-## Versioni Archiviate
+## Versioni Archiviate (Scegli in base ai dispositivi)
 
-| Versione | File | Data Modifica |
-| :--- | :--- | :--- |
-| **V1** | [ED-DOM-TAP.knxproj](ED-DOM-TAP.knxproj) | 27/11/2026 16:46 |
+| Versione | Dispositivi / Codici inclusi | Licenza | File | Data |
+| :--- | :--- | :---: | :--- | :--- |
+| **V1** | `MTN6003-0012` SpaceLogic KNX FM Blind/Switch Act. 2g with 3 inputs | Demo / Lite | [ED-DOM-TAP.knxproj](ED-DOM-TAP.knxproj) | 27/11/2026 16:46 |

@@ -10,23 +10,25 @@
 
 ## Lista Componenti
 
-Totale dispositivi: **3** — Licenza minima richiesta: **Demo / Lite**
+Totale dispositivi (ultima versione): **3** — Licenza minima richiesta: **Demo / Lite**
 
-| Indirizzo | Nome | Modello / Prodotto | Note / Descrizione |
-| :--- | :--- | :--- | :--- |
-| `1.1.30` | Dispositivo senza nome | SpaceLogic KNX DALI Gateway Pro | - |
-| `1.1.31` | Dispositivo senza nome | Multitouch Pro System M | - |
-| `1.1.32` | Dispositivo senza nome | KNX ARGUS Presence with light control + IR | - |
+| Indirizzo | Codice Prodotto | Nome | Modello / Prodotto | Note / Descrizione |
+| :--- | :--- | :--- | :--- | :--- |
+| `1.1.30` | `MTN6725-0101` | Dispositivo senza nome | SpaceLogic KNX DALI Gateway Pro | - |
+| `1.1.31` | `MTN6215-0310` | Dispositivo senza nome | Multitouch Pro System M | - |
+| `1.1.32` | `MTN6309xx` | Dispositivo senza nome | KNX ARGUS Presence with light control + IR | - |
+
 ## Come importare questo progetto in ETS
 
-1. Scarica l'ultima versione: **[ED-DOM-KNXDALI-V2.knxproj](ED-DOM-KNXDALI-V2.knxproj)** (su GitHub clicca sul link e poi sul pulsante **Download raw file** in alto a destra).
-2. Apri **ETS** e nella schermata iniziale clicca su **Importa Progetto**.
-3. Seleziona il file `.knxproj` scaricato.
-4. Se richiesto, inserisci la password del progetto: **`0000`**.
+1. **Controlla i codici dei dispositivi** nel tuo impianto e scegli la versione corrispondente nella tabella qui sotto.
+2. Clicca sul file `.knxproj` della versione scelta (su GitHub clicca poi sul pulsante **Download raw file** in alto a destra).
+3. Apri **ETS** e nella schermata iniziale clicca su **Importa Progetto**.
+4. Seleziona il file `.knxproj` scaricato.
+5. Se richiesto, inserisci la password del progetto: **`0000`**.
 
-## Versioni Archiviate
+## Versioni Archiviate (Scegli in base ai dispositivi)
 
-| Versione | File | Data Modifica |
-| :--- | :--- | :--- |
-| **V2** | [ED-DOM-KNXDALI-V2.knxproj](ED-DOM-KNXDALI-V2.knxproj) | 27/11/2026 16:42 |
-| **V1** | [ED-DOM-KNXDALI-V1.knxproj](ED-DOM-KNXDALI-V1.knxproj) | 27/11/2026 16:42 |
+| Versione | Dispositivi / Codici inclusi | Licenza | File | Data |
+| :--- | :--- | :---: | :--- | :--- |
+| **V2** | `MTN6725-0101` SpaceLogic KNX DALI Gateway Pro<br>`MTN6215-0310` Multitouch Pro System M<br>`MTN6309xx` KNX ARGUS Presence with light control + IR | Demo / Lite | [ED-DOM-KNXDALI-V2.knxproj](ED-DOM-KNXDALI-V2.knxproj) | 27/11/2026 16:42 |
+| **V1** | `MTN6725-0101` SpaceLogic KNX DALI Gateway Pro<br>`MTN6215-0310` Multitouch Pro System M<br>`MTN63xx-0019` KNX presence detector High bay/Corridor<br>`MTN6725-0101` SpaceLogic KNX DALI Gateway Pro | Demo / Lite | [ED-DOM-KNXDALI-V1.knxproj](ED-DOM-KNXDALI-V1.knxproj) | 27/11/2026 16:42 |
