@@ -230,6 +230,14 @@ def find_existing_image(images_dir: Path) -> str | None:
     return None
 
 
+def required_license(device_count: int) -> str:
+    if device_count <= 5:
+        return "Demo / Lite"
+    if device_count <= 20:
+        return "ETS Lite"
+    return "ETS Professional"
+
+
 def generate_project_readme(
     proj_dir: Path,
     proj_key: str,
@@ -270,7 +278,8 @@ def generate_project_readme(
     if latest_data.get("error"):
         lines.append(f"> ⚠️ {latest_data['error']}")
     elif latest_data["devices"]:
-        lines.append(f"Totale dispositivi: **{len(latest_data['devices'])}**\n")
+        lic = required_license(len(latest_data["devices"]))
+        lines.append(f"Totale dispositivi: **{len(latest_data['devices'])}** — Licenza minima richiesta: **{lic}**\n")
         lines.append("| Indirizzo | Nome | Modello / Prodotto | Note / Descrizione |")
         lines.append("| :--- | :--- | :--- | :--- |")
         for d in latest_data["devices"]:
@@ -307,13 +316,14 @@ def generate_root_readme(root_dir: Path, projects_summary: list[dict]) -> None:
         "",
         "## Elenco Progetti",
         "",
-        "| Progetto | Ultima Versione | Componenti | Descrizione |",
-        "| :--- | :--- | :---: | :--- |",
+        "| Progetto | Ultima Versione | Componenti | Licenza ETS | Descrizione |",
+        "| :--- | :--- | :---: | :---: | :--- |",
     ]
     for p in sorted(projects_summary, key=lambda x: x["name"].lower()):
         link = f"[{p['name']}](projects/{p['name']}/README.md)"
         desc = p["summary"].replace("|", "\\|")
-        lines.append(f"| {link} | `{p['latest_version']}` | {p['device_count']} | {desc} |")
+        lic = required_license(p["device_count"])
+        lines.append(f"| {link} | `{p['latest_version']}` | {p['device_count']} | {lic} | {desc} |")
 
     lines.extend([
         "",
@@ -351,9 +361,9 @@ def main() -> None:
     projects_dir = root_dir / "projects"
     projects_dir.mkdir(exist_ok=True)
 
-    knx_files = sorted(root_dir.glob("*.knxproj"))
+    knx_files = sorted(root_dir.glob("*.knxproj")) + sorted(projects_dir.glob("*/*.knxproj"))
     if not knx_files:
-        print(f"Nessun file .knxproj trovato in {root_dir}")
+        print(f"Nessun file .knxproj trovato in {root_dir} o {projects_dir}")
         return
 
     grouped: dict[str, list[dict]] = {}
@@ -376,8 +386,8 @@ def main() -> None:
 
         for v in versions:
             dest = proj_dir / v["filename"]
-            if not dest.exists() or dest.stat().st_size != v["path"].stat().st_size:
-                shutil.copy2(v["path"], dest)
+            if v["path"].resolve() != dest.resolve():
+                shutil.move(str(v["path"]), str(dest))
 
         latest = max(versions, key=lambda x: version_sort_key(x["version"]))
         latest_data = extract_project_data(proj_dir / latest["filename"], images_dir, password=args.password)

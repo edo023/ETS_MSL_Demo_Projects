@@ -10,7 +10,7 @@ _Aggiungi qui una breve descrizione dell'impianto per il cliente._
 
 ## Lista Componenti
 
-Totale dispositivi: **14**
+Totale dispositivi: **14** — Licenza minima richiesta: **ETS Lite**
 
 | Indirizzo | Nome | Modello / Prodotto | Note / Descrizione |
 | :--- | :--- | :--- | :--- |

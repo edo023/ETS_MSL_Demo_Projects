@@ -10,7 +10,7 @@ _Aggiungi qui una breve descrizione dell'impianto per il cliente._
 
 ## Lista Componenti
 
-Totale dispositivi: **5**
+Totale dispositivi: **5** — Licenza minima richiesta: **Demo / Lite**
 
 | Indirizzo | Nome | Modello / Prodotto | Note / Descrizione |
 | :--- | :--- | :--- | :--- |
